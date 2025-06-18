@@ -43,28 +43,28 @@ interface NavItem {
 }
 
 const navItems: NavItem[] = [
-  // Student
+  // Student (Profile and Settings moved to end)
   { href: '/student/dashboard', label: 'Dashboard', icon: LayoutDashboard, roles: ['student'] },
-  { href: '/student/profile', label: 'My Profile', icon: UserCircle, roles: ['student'] },
   { href: '/student/mentors', label: 'Find Mentors', icon: Search, roles: ['student'] },
   { href: '/student/ai-mentor-match', label: 'AI Mentor Match', icon: Bot, roles: ['student'] },
   { href: '/student/open-sessions', label: 'Open Sessions', icon: Users, roles: ['student'] },
   { href: '/student/sessions', label: 'My Sessions', icon: CalendarDays, roles: ['student'] },
   { href: '/student/settings', label: 'Settings', icon: Settings, roles: ['student'] },
+  { href: '/student/profile', label: 'My Profile', icon: UserCircle, roles: ['student'] },
 
-  // Mentor
+
+  // Mentor (Profile and Settings moved to end)
   { href: '/mentor/dashboard', label: 'Dashboard', icon: LayoutDashboard, roles: ['mentor'] },
-  { href: '/mentor/profile', label: 'My Profile', icon: UserCircle, roles: ['mentor'] },
   { href: '/mentor/appointments', label: 'Appointments', icon: ListChecks, roles: ['mentor'] },
   { href: '/mentor/open-sessions', label: 'My Open Sessions', icon: Briefcase, roles: ['mentor'] },
   { href: '/mentor/settings', label: 'Settings', icon: Settings, roles: ['mentor'] },
+  { href: '/mentor/profile', label: 'My Profile', icon: UserCircle, roles: ['mentor'] },
   
   // Admin
   { href: '/admin/dashboard', label: 'Dashboard', icon: LayoutDashboard, roles: ['admin'] },
   { href: '/admin/users', label: 'User Management', icon: Users, roles: ['admin'] },
   { href: '/admin/pricing', label: 'Pricing', icon: DollarSign, roles: ['admin'] },
   { href: '/admin/settings', label: 'Platform Settings', icon: SlidersHorizontal, roles: ['admin'] },
-  // { href: '/admin/account-settings', label: 'Account Settings', icon: Settings, roles: ['admin'] }, // Merged into Platform settings or specific profile
 ];
 
 

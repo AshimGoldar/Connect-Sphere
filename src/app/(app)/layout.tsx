@@ -1,10 +1,11 @@
+
 "use client";
 
 import type { ReactNode } from 'react';
 import { useEffect } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
 import { useAuth } from '@/hooks/useAuth';
-import { AppHeader } from '@/components/layout/AppHeader';
+// import { AppHeader } from '@/components/layout/AppHeader'; // Removed AppHeader import
 import { AppSidebar } from '@/components/layout/AppSidebar';
 import { SidebarProvider, SidebarInset } from '@/components/ui/sidebar';
 import { Loader2 } from 'lucide-react';
@@ -39,9 +40,9 @@ export default function AppLayout({ children }: { children: ReactNode }) {
   
   // User is authenticated and role matches path (or path is generic)
   return (
-    <SidebarProvider defaultOpen>
+    <SidebarProvider> {/* Removed defaultOpen, it's handled by cookie or default in provider */}
         <div className="flex min-h-screen w-full flex-col bg-background">
-          <AppHeader />
+          {/* <AppHeader /> Removed AppHeader component */}
           <div className="flex flex-1 overflow-hidden">
             <AppSidebar />
             <SidebarInset className="flex-1 overflow-y-auto">
