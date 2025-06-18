@@ -128,63 +128,63 @@ export default function MentorOpenSessionsPage() {
   }
 
   return (
-    <div className="space-y-6">
-      <PageHeader 
-        title="My Open Sessions" 
-        description="Create and manage your group sessions for students."
-        actions={
-          <DialogTrigger asChild>
-            <Button onClick={() => handleOpenDialog(null)}>
-              <PlusCircle className="mr-2 h-4 w-4" /> Create New Session
-            </Button>
-          </DialogTrigger>
-        }
-      />
-      
-      {sessions.length === 0 ? (
-        <Card className="text-center py-12">
-            <CardContent>
-                <Users className="mx-auto h-12 w-12 text-muted-foreground mb-4" />
-                <h3 className="text-xl font-semibold">No Open Sessions Yet</h3>
-                <p className="text-muted-foreground mt-2 mb-4">Create your first open session to engage with students.</p>
-                <DialogTrigger asChild>
-                    <Button onClick={() => handleOpenDialog(null)}>
-                        <PlusCircle className="mr-2 h-4 w-4" /> Create New Session
-                    </Button>
-                </DialogTrigger>
-            </CardContent>
-        </Card>
-      ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          {sessions.map(session => (
-            <Card key={session.id}>
-              <CardHeader>
-                <CardTitle className="text-base">{session.title}</CardTitle>
-                <CardDescription className="text-xs">
-                  {format(new Date(session.dateTime), 'PPP @ p')} ({session.duration} mins)
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-2 text-xs">
-                <p className="flex items-center"><Tag className="h-3 w-3 mr-2 text-primary" />Topic: {session.topicTag}</p>
-                <p className="flex items-center"><Users className="h-3 w-3 mr-2 text-primary" />{session.registeredAttendees.length} / {session.maxAttendees} Registered</p>
-                <p className="line-clamp-2"><Info className="h-3 w-3 mr-2 text-primary inline-block align-text-top" />{session.description}</p>
+    <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+      <div className="space-y-6">
+        <PageHeader 
+          title="My Open Sessions" 
+          description="Create and manage your group sessions for students."
+          actions={
+            <DialogTrigger asChild>
+              <Button onClick={() => handleOpenDialog(null)}>
+                <PlusCircle className="mr-2 h-4 w-4" /> Create New Session
+              </Button>
+            </DialogTrigger>
+          }
+        />
+        
+        {sessions.length === 0 ? (
+          <Card className="text-center py-12">
+              <CardContent>
+                  <Users className="mx-auto h-12 w-12 text-muted-foreground mb-4" />
+                  <h3 className="text-xl font-semibold">No Open Sessions Yet</h3>
+                  <p className="text-muted-foreground mt-2 mb-4">Create your first open session to engage with students.</p>
+                  <DialogTrigger asChild>
+                      <Button onClick={() => handleOpenDialog(null)}>
+                          <PlusCircle className="mr-2 h-4 w-4" /> Create New Session
+                      </Button>
+                  </DialogTrigger>
               </CardContent>
-              <CardFooter className="flex justify-end gap-2">
-                <DialogTrigger asChild>
-                    <Button variant="outline" size="sm" onClick={() => handleOpenDialog(session)}>
-                        <Edit className="mr-1 h-3 w-3" /> Edit
-                    </Button>
-                </DialogTrigger>
-                <Button variant="destructive" size="sm" onClick={() => handleDeleteSession(session.id)}>
-                  <Trash2 className="mr-1 h-3 w-3" /> Delete
-                </Button>
-              </CardFooter>
-            </Card>
-          ))}
-        </div>
-      )}
+          </Card>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            {sessions.map(session => (
+              <Card key={session.id}>
+                <CardHeader>
+                  <CardTitle className="text-base">{session.title}</CardTitle>
+                  <CardDescription className="text-xs">
+                    {format(new Date(session.dateTime), 'PPP @ p')} ({session.duration} mins)
+                  </CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-2 text-xs">
+                  <p className="flex items-center"><Tag className="h-3 w-3 mr-2 text-primary" />Topic: {session.topicTag}</p>
+                  <p className="flex items-center"><Users className="h-3 w-3 mr-2 text-primary" />{session.registeredAttendees.length} / {session.maxAttendees} Registered</p>
+                  <p className="line-clamp-2"><Info className="h-3 w-3 mr-2 text-primary inline-block align-text-top" />{session.description}</p>
+                </CardContent>
+                <CardFooter className="flex justify-end gap-2">
+                  <DialogTrigger asChild>
+                      <Button variant="outline" size="sm" onClick={() => handleOpenDialog(session)}>
+                          <Edit className="mr-1 h-3 w-3" /> Edit
+                      </Button>
+                  </DialogTrigger>
+                  <Button variant="destructive" size="sm" onClick={() => handleDeleteSession(session.id)}>
+                    <Trash2 className="mr-1 h-3 w-3" /> Delete
+                  </Button>
+                </CardFooter>
+              </Card>
+            ))}
+          </div>
+        )}
 
-      <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
         <DialogContent className="sm:max-w-lg">
           <DialogHeader>
             <DialogTitle className="text-lg">{editingSessionId ? 'Edit' : 'Create'} Open Session</DialogTitle>
@@ -233,7 +233,7 @@ export default function MentorOpenSessionsPage() {
             </DialogFooter>
           </form>
         </DialogContent>
-      </Dialog>
-    </div>
+      </div>
+    </Dialog>
   );
 }
