@@ -10,8 +10,8 @@ export default {
   theme: {
     extend: {
       fontFamily: {
-        body: ['Inter', 'sans-serif'],
-        headline: ['Inter', 'sans-serif'],
+        body: ['Rubik', 'sans-serif'],
+        headline: ['Rubik', 'sans-serif'],
         code: ['monospace'],
       },
       colors: {
@@ -65,11 +65,30 @@ export default {
           border: 'hsl(var(--sidebar-border))',
           ring: 'hsl(var(--sidebar-ring))',
         },
+        'badge-expertise-blue': {
+          DEFAULT: 'hsl(var(--badge-expertise-blue-bg))',
+          foreground: 'hsl(var(--badge-expertise-blue-text))',
+        },
+        'badge-expertise-orange': {
+          DEFAULT: 'hsl(var(--badge-expertise-orange-bg))',
+          foreground: 'hsl(var(--badge-expertise-orange-text))',
+        },
+        'badge-expertise-gray': {
+          DEFAULT: 'hsl(var(--badge-expertise-gray-bg))',
+          foreground: 'hsl(var(--badge-expertise-gray-text))',
+        },
       },
       borderRadius: {
         lg: 'var(--radius)',
         md: 'calc(var(--radius) - 2px)',
         sm: 'calc(var(--radius) - 4px)',
+      },
+      fontSize: {
+        'xs': ['0.75rem', { lineHeight: '1rem' }],    // 12px
+        'sm': ['0.875rem', { lineHeight: '1.25rem' }], // 14px
+        'base': ['1rem', { lineHeight: '1.5rem' }],    // 16px (for headers/titles)
+        'lg': ['1.125rem', { lineHeight: '1.75rem' }],
+        'xl': ['1.25rem', { lineHeight: '1.75rem' }],
       },
       keyframes: {
         'accordion-down': {

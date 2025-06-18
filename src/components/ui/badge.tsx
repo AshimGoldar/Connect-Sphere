@@ -15,6 +15,9 @@ const badgeVariants = cva(
         destructive:
           "border-transparent bg-destructive text-destructive-foreground hover:bg-destructive/80",
         outline: "text-foreground",
+        expertiseBlue: "border-transparent bg-badge-expertise-blue text-badge-expertise-blue-foreground",
+        expertiseOrange: "border-transparent bg-badge-expertise-orange text-badge-expertise-orange-foreground",
+        expertiseGray: "border-transparent bg-badge-expertise-gray text-badge-expertise-gray-foreground",
       },
     },
     defaultVariants: {

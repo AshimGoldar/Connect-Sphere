@@ -22,14 +22,35 @@ const alertVariants = cva(
 const Alert = React.forwardRef<
   HTMLDivElement,
   React.HTMLAttributes<HTMLDivElement> & VariantProps<typeof alertVariants>
->(({ className, variant, ...props }, ref) => (
-  <div
-    ref={ref}
-    role="alert"
-    className={cn(alertVariants({ variant }), className)}
-    {...props}
-  />
-))
+>(({ className, variant, children, ...props }, ref) => {
+  // Check if the first child is an icon (SVG or Lucide component)
+  const childrenArray = React.Children.toArray(children);
+  const hasIcon = childrenArray.length > 0 && React.isValidElement(childrenArray[0]) && (childrenArray[0].type === 'svg' || typeof childrenArray[0].type === 'function');
+
+  let contentToRender = children;
+
+  if (hasIcon && childrenArray.length > 1) {
+    const icon = childrenArray[0];
+    const textualContent = childrenArray.slice(1);
+    contentToRender = (
+      <>
+        {icon}
+        <div>{textualContent}</div>
+      </>
+    );
+  }
+  
+  return (
+    <div
+      ref={ref}
+      role="alert"
+      className={cn(alertVariants({ variant }), className)}
+      {...props}
+    >
+      {contentToRender}
+    </div>
+  )
+})
 Alert.displayName = "Alert"
 
 const AlertTitle = React.forwardRef<
@@ -38,7 +59,7 @@ const AlertTitle = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <h5
     ref={ref}
-    className={cn("mb-1 font-medium leading-none tracking-tight", className)}
+    className={cn("mb-1 font-medium leading-none tracking-tight text-base", className)} // Font size 16px
     {...props}
   />
 ))
@@ -48,9 +69,9 @@ const AlertDescription = React.forwardRef<
   HTMLParagraphElement,
   React.HTMLAttributes<HTMLParagraphElement>
 >(({ className, ...props }, ref) => (
-  <div
+  <div // Changed from p to div to allow more complex children if needed
     ref={ref}
-    className={cn("text-sm [&_p]:leading-relaxed", className)}
+    className={cn("text-sm [&_p]:leading-relaxed", className)} // Font size 14px
     {...props}
   />
 ))
