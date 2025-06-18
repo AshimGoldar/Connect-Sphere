@@ -1,3 +1,4 @@
+
 "use client";
 
 import {
@@ -81,7 +82,7 @@ export function AppSidebar() {
         <SidebarMenu>
           {userNavItems.map((item) => (
             <SidebarMenuItem key={item.href}>
-              <Link href={item.href} passHref legacyBehavior>
+              <Link href={item.href}>
                 <SidebarMenuButton
                   isActive={pathname.startsWith(item.href)}
                   tooltip={{ children: item.label, side: 'right', className: "text-xs" }}
