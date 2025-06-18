@@ -13,6 +13,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import type { User as AppUser } from '@/lib/types';
 import { MoreHorizontal, Search as SearchIcon, UserPlus, Edit2, Trash2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
+import { Card, CardContent } from '@/components/ui/card';
 
 // Mock Data
 const mockUsersData: AppUser[] = [
@@ -46,7 +47,7 @@ export default function AdminUsersPage() {
       description: `User ${userId} action is a placeholder.`,
     });
   };
-  
+
   const getInitials = (name: string) => {
     const names = name.split(' ');
     let initials = names[0].substring(0, 1).toUpperCase();
@@ -108,8 +109,8 @@ export default function AdminUsersPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader 
-        title="User Management" 
+      <PageHeader
+        title="User Management"
         description="View, add, edit, and remove student and mentor accounts."
         actions={
           <Button disabled>
@@ -145,7 +146,7 @@ export default function AdminUsersPage() {
           </div>
         </CardContent>
       </Card>
-      
+
       <Tabs defaultValue="students" onValueChange={(value) => setRoleFilter(value as 'student' | 'mentor')}>
         <TabsList className="grid w-full grid-cols-2 md:w-1/3">
           <TabsTrigger value="students">Students ({students.length})</TabsTrigger>
@@ -161,3 +162,5 @@ export default function AdminUsersPage() {
     </div>
   );
 }
+
+    
