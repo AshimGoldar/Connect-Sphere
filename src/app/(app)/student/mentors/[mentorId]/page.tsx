@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useParams } from 'next/navigation';
@@ -13,6 +12,7 @@ import { Calendar, Clock, Briefcase, GraduationCap, Info, DollarSign, Loader2, A
 import { useToast } from '@/hooks/use-toast';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Calendar as ShadCalendar } from "@/components/ui/calendar"; // Renamed to avoid conflict
+import { Label } from '@/components/ui/label';
 import { add, format, parse, isBefore, startOfToday, isEqual, parseISO } from 'date-fns';
 
 // Mock Data - use the same mentor data as discovery page for consistency
@@ -119,10 +119,10 @@ export default function MentorDetailPage() {
                 <AvatarFallback>{getInitials(mentor.user.name)}</AvatarFallback>
               </Avatar>
               <div className="flex-1">
-                <CardTitle className="text-2xl font-headline">{mentor.user.name}</CardTitle>
-                <CardDescription className="text-base text-muted-foreground">{mentor.degreeMajor} from {mentor.collegeAttended}</CardDescription>
+                <CardTitle className="font-headline">{mentor.user.name}</CardTitle>
+                <CardDescription className="text-sm text-muted-foreground">{mentor.degreeMajor} from {mentor.collegeAttended}</CardDescription>
                 {mentor.professionalExperience && (
-                    <p className="text-sm text-primary mt-1 flex items-center">
+                    <p className="text-xs text-primary mt-1 flex items-center">
                         <Briefcase className="h-4 w-4 mr-2"/> {mentor.professionalExperience}
                     </p>
                 )}
@@ -130,11 +130,11 @@ export default function MentorDetailPage() {
             </CardHeader>
             <CardContent className="space-y-4">
               <div>
-                <h3 className="text-sm font-medium text-muted-foreground flex items-center mb-1"><Info className="h-4 w-4 mr-2"/> About Me</h3>
+                <h3 className="text-xs font-medium text-muted-foreground flex items-center mb-1"><Info className="h-4 w-4 mr-2"/> About Me</h3>
                 <p className="text-sm whitespace-pre-line">{mentor.bio}</p>
               </div>
               <div>
-                <h3 className="text-sm font-medium text-muted-foreground flex items-center mb-1"><GraduationCap className="h-4 w-4 mr-2"/> Areas of Expertise</h3>
+                <h3 className="text-xs font-medium text-muted-foreground flex items-center mb-1"><GraduationCap className="h-4 w-4 mr-2"/> Areas of Expertise</h3>
                 <div className="flex flex-wrap gap-2 mt-1">
                   {mentor.expertiseTags.map(tag => (
                     <Badge key={tag} variant="secondary">{tag}</Badge>
@@ -149,7 +149,7 @@ export default function MentorDetailPage() {
         <div className="md:col-span-1 space-y-6">
           <Card>
             <CardHeader>
-              <CardTitle className="text-base">Book a Session</CardTitle>
+              <CardTitle>Book a Session</CardTitle>
               <CardDescription>Select a date, time, and session length.</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">

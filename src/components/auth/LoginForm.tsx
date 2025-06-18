@@ -39,7 +39,7 @@ export function LoginForm() {
   return (
     <Card className="w-full max-w-sm shadow-xl">
       <CardHeader className="text-center">
-        <CardTitle className="text-2xl font-headline">ConnectSphere</CardTitle>
+        <CardTitle className="font-headline">ConnectSphere</CardTitle>
         <CardDescription>Sign in to access your account</CardDescription>
       </CardHeader>
       <form onSubmit={handleSubmit}>

@@ -36,7 +36,7 @@ export default function AdminDashboardPage() {
             <Users className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{mockPlatformStats.totalUsers.toLocaleString()}</div>
+            <div className="text-base font-bold">{mockPlatformStats.totalUsers.toLocaleString()}</div>
             <p className="text-xs text-muted-foreground">All registered students & mentors</p>
           </CardContent>
         </Card>
@@ -46,7 +46,7 @@ export default function AdminDashboardPage() {
             <Activity className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{mockPlatformStats.activeSessionsToday}</div>
+            <div className="text-base font-bold">{mockPlatformStats.activeSessionsToday}</div>
             <p className="text-xs text-muted-foreground">1-on-1 and group sessions</p>
           </CardContent>
         </Card>
@@ -56,7 +56,7 @@ export default function AdminDashboardPage() {
             <Users className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{mockPlatformStats.activeStudents}</div>
+            <div className="text-base font-bold">{mockPlatformStats.activeStudents}</div>
             <p className="text-xs text-muted-foreground">Logged in past 30 days</p>
           </CardContent>
         </Card>
@@ -66,7 +66,7 @@ export default function AdminDashboardPage() {
             <Users className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{mockPlatformStats.activeMentors}</div>
+            <div className="text-base font-bold">{mockPlatformStats.activeMentors}</div>
             <p className="text-xs text-muted-foreground">Logged in past 30 days</p>
           </CardContent>
         </Card>
@@ -75,7 +75,7 @@ export default function AdminDashboardPage() {
       <section className="grid grid-cols-1 gap-6 md:grid-cols-3">
         <Card className="md:col-span-1">
           <CardHeader>
-            <CardTitle className="text-base">Quick Actions</CardTitle>
+            <CardTitle>Quick Actions</CardTitle>
           </CardHeader>
           <CardContent className="space-y-3">
             <Button variant="outline" className="w-full justify-start" asChild>
@@ -95,7 +95,7 @@ export default function AdminDashboardPage() {
         
         <Card className="md:col-span-2">
           <CardHeader>
-            <CardTitle className="text-base">Recent Platform Activity</CardTitle>
+            <CardTitle>Recent Platform Activity</CardTitle>
             <CardDescription>Latest actions and events on the platform. (Placeholder)</CardDescription>
           </CardHeader>
           <CardContent>

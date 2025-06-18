@@ -117,7 +117,7 @@ export default function AIMentorMatchPage() {
       <Card>
         <form onSubmit={handleMatchMentors}>
           <CardHeader>
-            <CardTitle className="text-base">Your Profile for Matching</CardTitle>
+            <CardTitle>Your Profile for Matching</CardTitle>
             <CardDescription>
               Review and update your profile details below. The more accurate your profile, the better the matches!
             </CardDescription>
@@ -152,7 +152,7 @@ export default function AIMentorMatchPage() {
 
       {matchedMentors.length > 0 && (
         <section className="space-y-6">
-          <h2 className="text-xl font-semibold font-headline flex items-center">
+          <h2 className="text-base font-semibold font-headline flex items-center">
             <Bot className="mr-2 h-6 w-6 text-primary" /> Your Top Mentor Matches
           </h2>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -160,7 +160,7 @@ export default function AIMentorMatchPage() {
               <Card key={match.mentorProfile.id || index} className="flex flex-col">
                 <CardHeader className="bg-muted/30 p-4">
                     <div className="flex items-center justify-between">
-                        <CardTitle className="text-base">Rank #{match.rank}</CardTitle>
+                        <CardTitle>Rank #{match.rank}</CardTitle>
                         <Sparkles className="h-5 w-5 text-accent"/>
                     </div>
                 </CardHeader>

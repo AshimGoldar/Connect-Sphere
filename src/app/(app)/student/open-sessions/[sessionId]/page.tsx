@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useParams } from 'next/navigation';
@@ -99,14 +98,14 @@ export default function OpenSessionDetailPage() {
         <div className="md:col-span-2 space-y-6">
           <Card>
             <CardHeader>
-              <CardTitle className="text-2xl font-headline">{session.title}</CardTitle>
-              <CardDescription className="text-base text-muted-foreground">
+              <CardTitle className="font-headline">{session.title}</CardTitle>
+              <CardDescription className="text-sm text-muted-foreground">
                 Hosted by <span className="text-primary font-medium">{session.mentorName}</span>
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
               <div>
-                <h3 className="text-sm font-medium text-muted-foreground flex items-center mb-1"><Info className="h-4 w-4 mr-2"/> Session Description</h3>
+                <h3 className="text-xs font-medium text-muted-foreground flex items-center mb-1"><Info className="h-4 w-4 mr-2"/> Session Description</h3>
                 <p className="text-sm whitespace-pre-line">{session.description}</p>
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
@@ -134,7 +133,7 @@ export default function OpenSessionDetailPage() {
         <div className="md:col-span-1 space-y-4">
           <Card>
             <CardHeader>
-              <CardTitle className="text-base">Registration</CardTitle>
+              <CardTitle>Registration</CardTitle>
             </CardHeader>
             <CardContent className="space-y-3">
               {isRegistered ? (

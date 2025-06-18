@@ -41,7 +41,7 @@ export default function StudentDashboardPage() {
         <Link href="/student/mentors" passHref>
           <Card className="hover:shadow-lg transition-shadow cursor-pointer h-full">
             <CardHeader>
-              <CardTitle className="flex items-center text-base">
+              <CardTitle className="flex items-center">
                 <Search className="mr-2 h-5 w-5 text-primary" /> Find a Mentor
               </CardTitle>
             </CardHeader>
@@ -53,7 +53,7 @@ export default function StudentDashboardPage() {
         <Link href="/student/open-sessions" passHref>
           <Card className="hover:shadow-lg transition-shadow cursor-pointer h-full">
             <CardHeader>
-              <CardTitle className="flex items-center text-base">
+              <CardTitle className="flex items-center">
                 <Users className="mr-2 h-5 w-5 text-primary" /> Browse Open Sessions
               </CardTitle>
             </CardHeader>
@@ -65,7 +65,7 @@ export default function StudentDashboardPage() {
         <Link href="/student/sessions" passHref>
           <Card className="hover:shadow-lg transition-shadow cursor-pointer h-full">
             <CardHeader>
-              <CardTitle className="flex items-center text-base">
+              <CardTitle className="flex items-center">
                 <CalendarCheck className="mr-2 h-5 w-5 text-primary" /> My Sessions
               </CardTitle>
             </CardHeader>
@@ -78,12 +78,12 @@ export default function StudentDashboardPage() {
       
       {mockUpcomingAppointments.length > 0 && (
         <section>
-          <h2 className="text-xl font-semibold mb-4 font-headline">Upcoming Sessions</h2>
+          <h2 className="text-base font-semibold mb-4 font-headline">Upcoming Sessions</h2>
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             {mockUpcomingAppointments.map(session => (
               <Card key={session.id}>
                 <CardHeader>
-                  <CardTitle className="text-base">{session.topic || `Session with ${session.mentorName}`}</CardTitle>
+                  <CardTitle>{session.topic || `Session with ${session.mentorName}`}</CardTitle>
                   <CardDescription className="text-xs">
                     {new Date(session.dateTime).toLocaleString()} ({session.duration} mins)
                   </CardDescription>
@@ -105,7 +105,7 @@ export default function StudentDashboardPage() {
 
       <section>
         <div className="flex justify-between items-center mb-4">
-          <h2 className="text-xl font-semibold font-headline">Top Mentors</h2>
+          <h2 className="text-base font-semibold font-headline">Top Mentors</h2>
           <Button variant="link" asChild>
             <Link href="/student/mentors">View All <ArrowRight className="ml-1 h-4 w-4" /></Link>
           </Button>
@@ -119,7 +119,7 @@ export default function StudentDashboardPage() {
                   <AvatarFallback>{mentor.user.name.substring(0,1)}</AvatarFallback>
                 </Avatar>
                 <div className="flex-1">
-                  <CardTitle className="text-base">{mentor.user.name}</CardTitle>
+                  <CardTitle>{mentor.user.name}</CardTitle>
                   <CardDescription className="text-xs">{mentor.collegeAttended} - {mentor.degreeMajor}</CardDescription>
                 </div>
               </CardHeader>
@@ -143,7 +143,7 @@ export default function StudentDashboardPage() {
 
       <section>
         <div className="flex justify-between items-center mb-4">
-          <h2 className="text-xl font-semibold font-headline">Popular Open Sessions</h2>
+          <h2 className="text-base font-semibold font-headline">Popular Open Sessions</h2>
            <Button variant="link" asChild>
             <Link href="/student/open-sessions">View All <ArrowRight className="ml-1 h-4 w-4" /></Link>
           </Button>
@@ -157,7 +157,7 @@ export default function StudentDashboardPage() {
                 </div>
               )}
               <CardHeader className="p-4">
-                <CardTitle className="text-base">{session.title}</CardTitle>
+                <CardTitle>{session.title}</CardTitle>
                 <CardDescription className="text-xs">By {session.mentorName} - {new Date(session.dateTime).toLocaleDateString()}</CardDescription>
               </CardHeader>
               <CardContent className="p-4 pt-0">
@@ -176,5 +176,3 @@ export default function StudentDashboardPage() {
     </div>
   );
 }
-
-    
