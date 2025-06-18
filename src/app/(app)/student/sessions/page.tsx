@@ -11,6 +11,7 @@ import { CalendarCheck, CheckCircle, Clock, AlertTriangle, Loader2, Users, Messa
 import { format } from 'date-fns';
 import Link from 'next/link';
 import { useAuth } from '@/hooks/useAuth';
+import { Badge } from '@/components/ui/badge';
 
 // Mock Data
 const mockAppointments: Appointment[] = [
