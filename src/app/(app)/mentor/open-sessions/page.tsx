@@ -56,10 +56,10 @@ export default function MentorOpenSessionsPage() {
   }, [user]);
 
    useEffect(() => {
-    if (searchParams.get('action') === 'create') {
-      handleOpenDialog(null); // Open dialog for new session
+    if (searchParams.get('action') === 'create' && !isDialogOpen) {
+      handleOpenDialog(null); // Open dialog for new session if not already open
     }
-  }, [searchParams]);
+  }, [searchParams, isDialogOpen]);
 
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
@@ -70,7 +70,6 @@ export default function MentorOpenSessionsPage() {
 
   const handleOpenDialog = (session: OpenSession | null) => {
     if (session) {
-      // Format dateTime for datetime-local input
       const formattedDateTime = session.dateTime ? format(parseISO(session.dateTime), "yyyy-MM-dd'T'HH:mm") : '';
       setCurrentSession({ ...session, dateTime: formattedDateTime });
       setEditingSessionId(session.id);
@@ -81,23 +80,29 @@ export default function MentorOpenSessionsPage() {
     setIsDialogOpen(true);
   };
 
+  const handleDialogClose = (open: boolean) => {
+    setIsDialogOpen(open);
+    if (!open) {
+        // Clear action from URL when dialog is closed
+        router.replace('/mentor/open-sessions', { scroll: false });
+    }
+  };
+
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();
     if (!user) return;
     setIsSubmitting(true);
 
     const sessionDataToSave: OpenSession = {
-      ...initialSessionState, // ensures all fields are present
+      ...initialSessionState, 
       ...currentSession,
-      id: editingSessionId || `mos${Date.now()}`, // Generate new ID or use existing
+      id: editingSessionId || `mos${Date.now()}`, 
       mentorId: user.id,
       mentorName: user.name,
-      dateTime: currentSession.dateTime ? new Date(currentSession.dateTime).toISOString() : new Date().toISOString(), // Ensure ISO string
+      dateTime: currentSession.dateTime ? new Date(currentSession.dateTime).toISOString() : new Date().toISOString(), 
       registeredAttendees: editingSessionId ? sessions.find(s=>s.id === editingSessionId)?.registeredAttendees || [] : [],
     } as OpenSession;
 
-
-    // Simulate API call
     await new Promise(resolve => setTimeout(resolve, 1000));
     if (editingSessionId) {
       mockMentorOpenSessions = mockMentorOpenSessions.map(s => s.id === editingSessionId ? sessionDataToSave : s);
@@ -110,13 +115,10 @@ export default function MentorOpenSessionsPage() {
     }
     
     setIsSubmitting(false);
-    setIsDialogOpen(false);
-    // Clear action from URL
-    router.replace('/mentor/open-sessions', { scroll: false }); 
+    handleDialogClose(false); // Close dialog and clear URL params
   };
 
   const handleDeleteSession = (sessionId: string) => {
-    // Simulate API call
     mockMentorOpenSessions = mockMentorOpenSessions.filter(s => s.id !== sessionId);
     setSessions(prev => prev.filter(s => s.id !== sessionId));
     toast({ title: 'Session Deleted', description: 'The open session has been deleted.' });
@@ -128,7 +130,7 @@ export default function MentorOpenSessionsPage() {
   }
 
   return (
-    <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+    <Dialog open={isDialogOpen} onOpenChange={handleDialogClose}>
       <div className="space-y-6">
         <PageHeader 
           title="My Open Sessions" 
@@ -224,7 +226,7 @@ export default function MentorOpenSessionsPage() {
               </div>
             <DialogFooter className="pt-4">
               <DialogClose asChild>
-                <Button type="button" variant="outline">Cancel</Button>
+                <Button type="button" variant="outline" onClick={() => handleDialogClose(false)}>Cancel</Button>
               </DialogClose>
               <Button type="submit" disabled={isSubmitting}>
                 {isSubmitting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
