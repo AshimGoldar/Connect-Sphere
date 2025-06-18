@@ -77,7 +77,7 @@ export function AppSidebar() {
   const userNavItems = navItems.filter(item => item.roles.includes(user.role));
 
   return (
-    <Sidebar collapsible="icon" defaultOpen={true} >
+    <Sidebar collapsible="icon" >
       <SidebarContent className="p-2">
         <SidebarMenu>
           {userNavItems.map((item) => (
