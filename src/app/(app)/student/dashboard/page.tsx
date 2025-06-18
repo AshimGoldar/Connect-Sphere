@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useAuth } from '@/hooks/useAuth';
@@ -8,6 +9,7 @@ import Link from 'next/link';
 import { ArrowRight, Search, Users, CalendarCheck, UserStar, Presentation } from 'lucide-react';
 import Image from 'next/image';
 import type { MentorProfile, OpenSession, Appointment, User as AppUser } from '@/lib/types';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 
 // Mock Data
 const mockMentors: (MentorProfile & { user: AppUser })[] = [
