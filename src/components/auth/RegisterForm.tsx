@@ -202,7 +202,7 @@ export function RegisterForm() {
           <CardDescription>Profile Setup: Step {currentWizardStep} of {TOTAL_WIZARD_STEPS}</CardDescription>
         )}
       </CardHeader>
-      <FormProvider {...form}> {/* Provide form context for helper components */}
+      <FormProvider {...form}> {}
         <form onSubmit={form.handleSubmit(onSubmit)}>
           <CardContent className="space-y-4">
             {registrationStage === 'credentials' && (
@@ -441,26 +441,26 @@ export function RegisterForm() {
               </>
             )}
           </CardContent>
-          <CardFooter className="flex justify-between pt-4">
+          <CardFooter className="pt-4">
             {registrationStage === 'credentials' && (
-              <>
-                <Link href="/login">
+              <div className="flex flex-col items-center gap-3 w-full">
+                <Button type="button" onClick={handleCredentialSubmit} disabled={loading} className="w-full">
+                  Create Account & Continue <ArrowRight className="ml-2 h-4 w-4" />
+                </Button>
+                <Link href="/login" className="self-center">
                   <Button variant="link" size="sm" className="p-0 h-auto text-xs" disabled={loading} asChild>
                     <span>Already have an account? Login</span>
                   </Button>
                 </Link>
-                <Button type="button" onClick={handleCredentialSubmit} disabled={loading}>
-                  Create Account & Continue <ArrowRight className="ml-2 h-4 w-4" />
-                </Button>
-              </>
+              </div>
             )}
             {registrationStage === 'wizard' && (
-              <>
+              <div className="flex justify-between w-full">
                 {currentWizardStep > 1 ? (
                   <Button type="button" variant="outline" onClick={processWizardPrevStep} disabled={loading}>
                     <ArrowLeft className="mr-2 h-4 w-4" /> Previous
                   </Button>
-                ) : <div><Link href="/login"><Button variant="link" size="sm" className="p-0 h-auto text-xs" disabled={loading} asChild><span>Already have an account? Login</span></Button></Link></div>}
+                ) : <div></div>} {}
                 
                 {currentWizardStep < TOTAL_WIZARD_STEPS ? (
                   <Button type="button" onClick={processWizardNextStep} disabled={loading}>
@@ -472,7 +472,7 @@ export function RegisterForm() {
                     Complete Registration
                   </Button>
                 )}
-              </>
+              </div>
             )}
           </CardFooter>
         </form>
@@ -530,11 +530,11 @@ const FormControl = React.forwardRef<HTMLSlotElement, React.HTMLAttributes<HTMLS
     try {
         const fieldState = context.getFieldState(fieldName, context.formState);
         error = fieldState.error;
-        formItemId = itemContext.id; // Ensure formItemId comes from itemContext
+        formItemId = itemContext.id; 
         formDescriptionId = `${itemContext.id}-description`;
         formMessageId = `${itemContext.id}-message`;
     } catch(e) {
-        // Fallback if getFieldState fails (e.g. name not found)
+        
         error = undefined;
         formItemId = itemContext.id;
         formDescriptionId = `${itemContext.id}-description`;
@@ -558,4 +558,3 @@ const FormDescription = React.forwardRef<HTMLParagraphElement, React.HTMLAttribu
   return children ? <p ref={ref} id={id} className={cn("text-xs text-muted-foreground", className)} {...props}>{children}</p> : null;
 });
 FormDescription.displayName = "FormDescription";
-
