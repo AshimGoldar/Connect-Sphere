@@ -127,18 +127,16 @@ export function RegisterForm() {
       fieldsToValidate = ["aboutMe", "dateOfBirth", "contactNumber", "state", "country", "linkedinProfile", "hobbies"];
     } else if (currentWizardStep === 2) {
       fieldsToValidate = ["academicRecords", "extracurricularActivities"];
-    } else if (currentWizardStep === 3) {
-      fieldsToValidate = ["lookingForKeywords"];
     }
-    
-    const isValid = await form.trigger(fieldsToValidate as any); // Cast to any due to complex type
+    // Step 3 validation is handled by the overall form submission via form.handleSubmit
+
+    const isValid = await form.trigger(fieldsToValidate as any); 
     
     if (isValid) {
-      if (currentWizardStep < TOTAL_WIZARD_STEPS) {
+      if (currentWizardStep < TOTAL_WIZARD_STEPS) { // This ensures we only advance if not on the last step
         setCurrentWizardStep(prev => prev + 1);
-      } else {
-        await onSubmit(form.getValues());
       }
+      // The 'else' case (final submission) is handled by the form's onSubmit triggered by the type="submit" button.
     } else {
         toast({
             title: "Validation Error",
@@ -538,7 +536,7 @@ export function RegisterForm() {
       </RHFFormProvider>
       {registrationStage === 'wizard' && (
          <CardFooter className="text-center block pt-2 pb-4">
-           <Button variant="link" size="sm" asChild className="p-0 h-auto text-xs">
+           <Button variant="link" size="sm" asChild className="p-0 h-auto text-xs" disabled={loading}>
               <Link href="/login">Already have an account? Login</Link>
             </Button>
         </CardFooter>
