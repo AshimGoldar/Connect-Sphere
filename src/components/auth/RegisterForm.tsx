@@ -20,7 +20,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
 import { cn } from '@/lib/utils';
 import type { StudentProfile, AcademicRecord, ExtracurricularActivity } from '@/lib/types';
-import { format, parseISO } from 'date-fns';
+import { format } from 'date-fns';
 
 const academicRecordSchema = z.object({
   instituteName: z.string().min(1, "Institute name is required"),
@@ -147,7 +147,7 @@ export function RegisterForm() {
 
   const processWizardPrevStep = () => {
     if (currentWizardStep > 1) {
-      setCurrentWizardStep(prev => prev + 1);
+      setCurrentWizardStep(prev => prev - 1); // Corrected to decrement
     }
   };
 
@@ -305,13 +305,9 @@ export function RegisterForm() {
                                             selected={field.value}
                                             onSelect={(date) => {
                                                 field.onChange(date);
-                                                // Optionally close popover on select:
-                                                // const trigger = document.getElementById('dateOfBirth-trigger');
-                                                // if (trigger) trigger.click(); 
                                             }}
                                             disabled={(date) => date > new Date() || date < new Date("1900-01-01") || loading }
                                             initialFocus
-                                            captionLayout="dropdown-buttons"
                                             fromYear={new Date().getFullYear() - 100}
                                             toYear={new Date().getFullYear()}
                                         />
@@ -570,4 +566,3 @@ const FormDescription = React.forwardRef<HTMLParagraphElement, React.HTMLAttribu
   return children ? <p ref={ref} id={id} className={cn("text-xs text-muted-foreground", className)} {...props}>{children}</p> : null;
 });
 FormDescription.displayName = "FormDescription";
-
