@@ -1,3 +1,4 @@
+
 "use client";
 
 import * as React from "react"; 
@@ -14,12 +15,13 @@ import { Calendar } from "@/components/ui/calendar";
 import { useToast } from '@/hooks/use-toast';
 import { UserPlus, Loader2, ArrowRight, ArrowLeft, PlusCircle, Trash2, CalendarIcon } from 'lucide-react';
 import Link from 'next/link';
-import { useForm, useFieldArray, Controller, FormProvider as RHFFormProvider } from 'react-hook-form'; // Renamed FormProvider to RHFFormProvider
+import { useForm, useFieldArray, Controller, FormProvider as RHFFormProvider, useFormContext } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
 import { cn } from '@/lib/utils';
 import type { StudentProfile, AcademicRecord as AcademicRecordType, ExtracurricularActivity as ExtracurricularActivityType } from '@/lib/types';
-import { format, parseISO } from 'date-fns';
+import { format, parseISO, addYears } from 'date-fns';
+import { Slot } from "@radix-ui/react-slot";
 
 const academicRecordSchema = z.object({
   instituteName: z.string().min(1, "Institute name is required"),
@@ -120,14 +122,16 @@ export function RegisterForm() {
   };
 
   const processWizardNextStep = async () => {
-    let isValid = false;
+    let fieldsToValidate: (keyof RegisterFormValues)[] = [];
     if (currentWizardStep === 1) {
-      isValid = await form.trigger(["aboutMe", "dateOfBirth", "contactNumber", "state", "country", "linkedinProfile", "hobbies"]);
+      fieldsToValidate = ["aboutMe", "dateOfBirth", "contactNumber", "state", "country", "linkedinProfile", "hobbies"];
     } else if (currentWizardStep === 2) {
-      isValid = await form.trigger(["academicRecords", "extracurricularActivities"]);
+      fieldsToValidate = ["academicRecords", "extracurricularActivities"];
     } else if (currentWizardStep === 3) {
-      isValid = await form.trigger(["lookingForKeywords"]);
+      fieldsToValidate = ["lookingForKeywords"];
     }
+    
+    const isValid = await form.trigger(fieldsToValidate as any); // Cast to any due to complex type
     
     if (isValid) {
       if (currentWizardStep < TOTAL_WIZARD_STEPS) {
@@ -401,7 +405,7 @@ export function RegisterForm() {
                                         <Calendar
                                             mode="single"
                                             selected={itemField.value}
-                                            onSelect={itemField.onChange}
+                                            onSelect={(date) => itemField.onChange(date)}
                                             disabled={(date) => date < new Date("1950-01-01") || date > addYears(new Date(), 10) || loading}
                                             initialFocus
                                             fromYear={new Date().getFullYear() - 70}
@@ -432,7 +436,7 @@ export function RegisterForm() {
                                         <Calendar
                                             mode="single"
                                             selected={itemField.value}
-                                            onSelect={itemField.onChange}
+                                            onSelect={(date) => itemField.onChange(date)}
                                             disabled={(date) => date < new Date("1950-01-01") || date > addYears(new Date(), 15) || loading}
                                             initialFocus
                                             fromYear={new Date().getFullYear() - 70}
@@ -544,8 +548,8 @@ export function RegisterForm() {
 }
 
 // Helper components for react-hook-form integration (from ShadCN docs, simplified)
-// Renamed FormProvider to RHFFormProvider above to avoid conflict with this Form component if it were named FormProvider
-const Form = RHFFormProvider; // Use RHFFormProvider as the Form context provider
+// These are local to this file to keep RegisterForm self-contained with its specific FormField context
+const Form = RHFFormProvider; 
 
 const FormItemContext = React.createContext<{ id: string } | undefined>(undefined);
 
@@ -559,7 +563,7 @@ const FormField = <
 }: {
   control: ReturnType<typeof useForm<z.infer<TFieldValues>>>['control'];
   name: TName;
-  render: ({ field }: { field: ReturnType<typeof useForm<z.infer<TFieldValues>>>['control']['register'] extends (name: TName) => any ? ReturnType<ReturnType<typeof useForm<z.infer<TFieldValues>>>['control']['register']> : any }) => React.ReactElement;
+  render: ({ field }: { field: ReturnType<ReturnType<typeof useForm<z.infer<TFieldValues>>>['control']['register']> extends (name: TName) => any ? ReturnType<ReturnType<typeof useForm<z.infer<TFieldValues>>>['control']['register']> : any }) => React.ReactElement;
 }) => {
   const id = React.useId();
   return (
@@ -576,7 +580,7 @@ const FormField = <
 
 const FormItem = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDivElement>>(({ className, ...props }, ref) => {
     const id = React.useId();
-    const contextValue = React.useMemo(() => ({ id }), [id]); // Memoize context value
+    const contextValue = React.useMemo(() => ({ id }), [id]); 
     return (
       <FormItemContext.Provider value={contextValue}>
         <div ref={ref} className={cn("space-y-1.5", className)} {...props} />
@@ -586,23 +590,24 @@ const FormItem = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDivEl
 FormItem.displayName = "FormItem";
 
 
-const FormControl = React.forwardRef<HTMLSlotElement, React.HTMLAttributes<HTMLSlotElement>>(({ ...props }, ref) => {
+const FormControl = React.forwardRef<React.ElementRef<typeof Slot>, React.ComponentPropsWithoutRef<typeof Slot>>(({ ...props }, ref) => {
     const itemContext = React.useContext(FormItemContext);
-    const form = useFormContext();
+    const { getFieldState, formState } = useFormContext();
 
-    if (!itemContext || !form) {
-        // This fallback might be hit if FormControl is used outside FormItem or Form context
-        // Consider if this is the desired behavior or if an error should be thrown
-        return <div ref={ref as any} {...props} />;
+    if (!itemContext) {
+        return <Slot ref={ref} {...props} />;
     }
     
-    const fieldName = (props as any).name || (form as any).name || itemContext.id; // Attempt to get field name
+    const { id } = itemContext;
+    
     let error;
+    const fieldName = (props as any)['data-name'] || id; 
     try {
-        const fieldState = form.getFieldState(fieldName, form.formState);
-        error = fieldState.error;
+        if (typeof fieldName === 'string') {
+            const fieldState = getFieldState(fieldName, formState);
+            error = fieldState.error;
+        }
     } catch (e) {
-        // If getFieldState fails (e.g., fieldName not found), error remains undefined
         error = undefined; 
     }
 
@@ -610,29 +615,27 @@ const FormControl = React.forwardRef<HTMLSlotElement, React.HTMLAttributes<HTMLS
     const formDescriptionId = `${itemContext.id}-description`;
     const formMessageId = `${itemContext.id}-message`;
 
-    return <div ref={ref as any} id={formItemId} aria-describedby={!error ? formDescriptionId : `${formDescriptionId} ${formMessageId}`} aria-invalid={!!error} {...props} />;
+    return <Slot ref={ref} id={formItemId} aria-describedby={!error ? formDescriptionId : `${formDescriptionId} ${formMessageId}`} aria-invalid={!!error} {...props} />;
 });
 FormControl.displayName = "FormControl";
 
 
 const FormMessage = React.forwardRef<HTMLParagraphElement, React.HTMLAttributes<HTMLParagraphElement>>(({ className, children, ...props }, ref) => {
     const itemContext = React.useContext(FormItemContext);
-    const form = useFormContext();
+    const { getFieldState, formState } = useFormContext(); 
     let message = children;
 
-    if (itemContext && form) {
+    if (!children && itemContext && (props as any)['data-name']) { 
         try {
-            const fieldName = (props as any).name || (form as any).name || itemContext.id;
-            const fieldState = form.getFieldState(fieldName, form.formState);
+            const fieldName = (props as any)['data-name'];
+            const fieldState = getFieldState(fieldName, formState);
             if (fieldState.error) {
                 message = fieldState.error.message;
             }
-        } catch (e) {
-            // Keep original children if error access fails
-        }
+        } catch (e) { /* ignore if field not found */ }
     }
 
-    return message ? <p ref={ref} className={cn("text-xs font-medium text-destructive", className)} {...props}>{message}</p> : null;
+    return message ? <p ref={ref} id={itemContext ? `${itemContext.id}-message` : undefined} className={cn("text-xs font-medium text-destructive", className)} {...props}>{message}</p> : null;
 });
 FormMessage.displayName = "FormMessage";
 
@@ -643,11 +646,4 @@ const FormDescription = React.forwardRef<HTMLParagraphElement, React.HTMLAttribu
 });
 FormDescription.displayName = "FormDescription";
 
-// Helper function from date-fns to add years, useful for disabling dates in calendar
-import { addYears } from 'date-fns';
-
-export { Form, FormItem, FormLabel, FormControl, FormDescription, FormMessage, FormField }; // Added FormLabel export
-
-// Note: FormLabel was not explicitly defined here but is a standard ShadCN component. 
-// If it's missing from ui/label.tsx or not exported, it should be added.
-// Assuming FormLabel is correctly imported/used from `@/components/ui/label`.
+export { Form, FormItem, FormControl, FormDescription, FormMessage, FormField };
