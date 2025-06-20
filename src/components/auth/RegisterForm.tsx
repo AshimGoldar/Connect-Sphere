@@ -19,7 +19,7 @@ import { useForm, useFieldArray, Controller, useFormContext, FormProvider } from
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
 import { cn } from '@/lib/utils';
-import { format } from 'date-fns'; 
+import { format, subYears, addYears } from 'date-fns'; 
 import type { StudentProfile, AcademicRecord, ExtracurricularActivity } from '@/lib/types';
 
 const academicRecordSchema = z.object({
@@ -45,7 +45,7 @@ const registerFormSchema = z.object({
   
   // Wizard Step 1: Basic Details (Profile)
   aboutMe: z.string().optional(),
-  dateOfBirth: z.date().optional(),
+  dateOfBirth: z.date({ required_error: "Date of birth is required."}),
   contactNumber: z.string().optional(),
   state: z.string().optional(),
   country: z.string().optional(),
@@ -73,6 +73,13 @@ export function RegisterForm() {
   const [registrationStage, setRegistrationStage] = useState<'credentials' | 'wizard'>('credentials');
   const [currentWizardStep, setCurrentWizardStep] = useState(1);
 
+  const currentYear = new Date().getFullYear();
+  const dobFromYear = currentYear - 100;
+  const dobToYear = currentYear;
+  const academicFromYear = currentYear - 70;
+  const academicToYear = currentYear + 10;
+
+
   const form = useForm<RegisterFormValues>({
     resolver: zodResolver(registerFormSchema),
     defaultValues: {
@@ -83,6 +90,7 @@ export function RegisterForm() {
       password: '',
       confirmPassword: '',
       aboutMe: '',
+      dateOfBirth: undefined,
       contactNumber: '',
       state: '',
       country: '',
@@ -291,7 +299,16 @@ export function RegisterForm() {
                             </FormControl>
                           </PopoverTrigger>
                           <PopoverContent className="w-auto p-0" align="start">
-                            <Calendar mode="single" selected={field.value} onSelect={field.onChange} disabled={(date) => date > new Date() || date < new Date("1900-01-01")} initialFocus />
+                            <Calendar 
+                              mode="single" 
+                              selected={field.value} 
+                              onSelect={field.onChange} 
+                              disabled={(date) => date > new Date() || date < new Date("1900-01-01")} 
+                              initialFocus 
+                              captionLayout="dropdown-buttons"
+                              fromYear={dobFromYear}
+                              toYear={dobToYear}
+                            />
                           </PopoverContent>
                         </Popover>
                         <FormMessage>{form.formState.errors.dateOfBirth?.message}</FormMessage>
@@ -369,7 +386,17 @@ export function RegisterForm() {
                                   <Button variant="outline" className={cn("w-full pl-3 text-left font-normal h-9", !itemField.value && "text-muted-foreground")} disabled={loading}>
                                     {itemField.value ? format(itemField.value, "PPP") : <span>Pick a date</span>} <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
                                   </Button></FormControl></PopoverTrigger>
-                                  <PopoverContent className="w-auto p-0" align="start"><Calendar mode="single" selected={itemField.value} onSelect={itemField.onChange} initialFocus /></PopoverContent>
+                                  <PopoverContent className="w-auto p-0" align="start">
+                                    <Calendar 
+                                      mode="single" 
+                                      selected={itemField.value} 
+                                      onSelect={itemField.onChange} 
+                                      initialFocus 
+                                      captionLayout="dropdown-buttons"
+                                      fromYear={academicFromYear}
+                                      toYear={academicToYear}
+                                    />
+                                  </PopoverContent>
                                 </Popover>
                                 <FormMessage>{form.formState.errors.academicRecords?.[index]?.startDate?.message}</FormMessage>
                               </FormItem>
@@ -381,7 +408,17 @@ export function RegisterForm() {
                                   <Button variant="outline" className={cn("w-full pl-3 text-left font-normal h-9", !itemField.value && "text-muted-foreground")} disabled={loading}>
                                     {itemField.value ? format(itemField.value, "PPP") : <span>Pick a date</span>} <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
                                   </Button></FormControl></PopoverTrigger>
-                                  <PopoverContent className="w-auto p-0" align="start"><Calendar mode="single" selected={itemField.value} onSelect={itemField.onChange} initialFocus /></PopoverContent>
+                                  <PopoverContent className="w-auto p-0" align="start">
+                                    <Calendar 
+                                      mode="single" 
+                                      selected={itemField.value} 
+                                      onSelect={itemField.onChange} 
+                                      initialFocus 
+                                      captionLayout="dropdown-buttons"
+                                      fromYear={academicFromYear}
+                                      toYear={academicToYear}
+                                    />
+                                  </PopoverContent>
                                 </Popover>
                                 <FormMessage>{form.formState.errors.academicRecords?.[index]?.endDate?.message}</FormMessage>
                               </FormItem>
@@ -447,11 +484,9 @@ export function RegisterForm() {
                 <Button type="button" onClick={handleCredentialSubmit} disabled={loading} className="w-full">
                   Create Account & Continue <ArrowRight className="ml-2 h-4 w-4" />
                 </Button>
-                <Link href="/login" className="self-center">
-                  <Button variant="link" size="sm" className="p-0 h-auto text-xs" disabled={loading} asChild>
-                    <span>Already have an account? Login</span>
-                  </Button>
-                </Link>
+                <Button variant="link" size="sm" asChild className="p-0 h-auto text-xs" disabled={loading}>
+                   <Link href="/login">Already have an account? Login</Link>
+                </Button>
               </div>
             )}
             {registrationStage === 'wizard' && (
@@ -558,3 +593,4 @@ const FormDescription = React.forwardRef<HTMLParagraphElement, React.HTMLAttribu
   return children ? <p ref={ref} id={id} className={cn("text-xs text-muted-foreground", className)} {...props}>{children}</p> : null;
 });
 FormDescription.displayName = "FormDescription";
+
