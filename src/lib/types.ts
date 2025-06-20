@@ -1,3 +1,4 @@
+
 export type Role = 'student' | 'mentor' | 'admin';
 
 export interface User {
@@ -9,20 +10,55 @@ export interface User {
 }
 
 export interface AuthenticatedUser extends User {
-  // Add any role-specific properties if needed after authentication
-  // For example, if studentProfile or mentorProfile is fetched upon login
   studentProfileId?: string;
   mentorProfileId?: string;
 }
 
+export interface AcademicRecord {
+  id: string; // For key prop in React
+  instituteName: string;
+  major: string;
+  startDate?: string; // ISO string or YYYY-MM-DD
+  endDate?: string; // ISO string or YYYY-MM-DD
+}
+
+export interface ExtracurricularActivity {
+  id: string; // For key prop in React
+  title: string;
+  description: string;
+}
+
 export interface StudentProfile {
-  id: string;
-  userId: string;
-  academicYear: string; // e.g., "Class 12", "Undergraduate Year 1"
-  intendedMajor: string;
-  targetColleges: string[];
-  academicInterests: string[];
-  bio: string;
+  id:string; // Should match studentProfileId in AuthenticatedUser
+  userId: string; // Should match User.id
+
+  // Basic registration fields
+  firstName: string;
+  lastName: string;
+  gender: string; // e.g., "male", "female", "other", "prefer_not_to_say"
+
+  // Step 1: Basic Details
+  aboutMe?: string;
+  dateOfBirth?: string; // ISO string or YYYY-MM-DD
+  contactNumber?: string;
+  state?: string;
+  country?: string;
+  linkedinProfile?: string;
+  hobbies?: string; // Comma-separated or array
+
+  // Step 2: Academic Information
+  academicRecords: AcademicRecord[];
+  extracurricularActivities: ExtracurricularActivity[];
+  
+  // Legacy fields from previous simpler profile, can be merged or removed if redundant
+  academicYear?: string; 
+  intendedMajor?: string;
+  targetColleges?: string[];
+  academicInterests?: string[];
+  bio?: string; // Could be same as aboutMe
+
+  // Step 3: What are you looking for
+  lookingForKeywords?: string; // Comma-separated or array
 }
 
 export interface MentorProfile {
@@ -31,49 +67,49 @@ export interface MentorProfile {
   professionalExperience?: string;
   collegeAttended: string;
   degreeMajor: string;
-  expertiseTags: string[]; // Areas of guidance
+  expertiseTags: string[]; 
   bio: string;
-  availabilitySlots: AvailabilitySlot[]; // Array of { date: string (YYYY-MM-DD), timeSlots: string[] (HH:mm) }
-  acceptedSessionDurations: number[]; // e.g., [15, 30, 45, 60] in minutes
-  hourlyRate?: number; // Optional, for future payment integration
+  availabilitySlots: AvailabilitySlot[]; 
+  acceptedSessionDurations: number[]; 
+  hourlyRate?: number; 
 }
 
 export interface AvailabilitySlot {
-  date: string; // YYYY-MM-DD
-  timeSlots: string[]; // HH:mm format, e.g., ["09:00", "10:00"]
+  date: string; 
+  timeSlots: string[]; 
 }
 
 export interface Appointment {
   id: string;
   studentId: string;
-  studentName: string; // Denormalized for easy display
+  studentName: string; 
   mentorId: string;
-  mentorName: string; // Denormalized
-  dateTime: string; // ISO string
-  duration: number; // in minutes
+  mentorName: string; 
+  dateTime: string; 
+  duration: number; 
   status: 'pending' | 'confirmed' | 'rescheduled_by_mentor' | 'cancelled' | 'completed';
-  estimatedCost?: number; // Placeholder
-  topic?: string; // Optional topic
-  notes?: string; // Student notes for mentor
+  estimatedCost?: number; 
+  topic?: string; 
+  notes?: string; 
 }
 
 export interface OpenSession {
   id: string;
   mentorId: string;
-  mentorName: string; // Denormalized
+  mentorName: string; 
   title: string;
   description: string;
-  dateTime: string; // ISO string
-  duration: number; // in minutes
+  dateTime: string; 
+  duration: number; 
   topicTag: string;
   maxAttendees: number;
-  registeredAttendees: string[]; // Array of student user IDs
+  registeredAttendees: string[]; 
   coverImageUrl?: string;
 }
 
 export interface PricingTier {
-  duration: number; // minutes
-  price: number; // USD
+  duration: number; 
+  price: number; 
 }
 
 export interface PlatformSettings {
@@ -81,15 +117,14 @@ export interface PlatformSettings {
   tagline: string;
   adminEmail: string;
   maintenanceMode: boolean;
-  notificationPreferences: Record<string, boolean>; // placeholder
-  securitySettings: Record<string, string>; // placeholder
-  themeColor: string; // read-only display
-  logoUrl?: string; // placeholder for upload
+  notificationPreferences: Record<string, boolean>; 
+  securitySettings: Record<string, string>; 
+  themeColor: string; 
+  logoUrl?: string; 
 }
 
-// For AI Mentor Match
 export interface MatchedMentor {
-  mentorProfile: MentorProfile & { user: User }; // Combined for display
+  mentorProfile: MentorProfile & { user: User }; 
   rank: number;
   reason: string;
 }
