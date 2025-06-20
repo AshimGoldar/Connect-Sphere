@@ -20,7 +20,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
 import { cn } from '@/lib/utils';
 import type { StudentProfile, AcademicRecord as AcademicRecordType, ExtracurricularActivity as ExtracurricularActivityType } from '@/lib/types';
-import { format, parseISO, addYears } from 'date-fns';
+import { format, parseISO, addYears, isValid, startOfToday } from 'date-fns';
 import { Slot } from "@radix-ui/react-slot";
 
 const academicRecordSchema = z.object({
@@ -122,16 +122,16 @@ export function RegisterForm() {
   };
 
   const processWizardNextStep = async () => {
-    let fieldsToValidate: (keyof RegisterFormValues | `academicRecords.${number}.instituteName` | `academicRecords.${number}.major` | `extracurricularActivities.${number}.title` | `extracurricularActivities.${number}.description` )[] = [];
+    let fieldsToValidate: (keyof RegisterFormValues | `academicRecords.${number}.instituteName` | `academicRecords.${number}.major` | `academicRecords.${number}.startDate` | `academicRecords.${number}.endDate` | `extracurricularActivities.${number}.title` | `extracurricularActivities.${number}.description` )[] = [];
     if (currentWizardStep === 1) {
       fieldsToValidate = ["aboutMe", "dateOfBirth", "contactNumber", "state", "country", "linkedinProfile", "hobbies"];
     } else if (currentWizardStep === 2) {
-      // For arrays, trigger validation for each item. This is a simplified approach.
-      // For more granular control, you might iterate and trigger specific array item fields.
       fieldsToValidate = ["academicRecords", "extracurricularActivities"];
       form.getValues("academicRecords")?.forEach((_, index) => {
         fieldsToValidate.push(`academicRecords.${index}.instituteName`);
         fieldsToValidate.push(`academicRecords.${index}.major`);
+        fieldsToValidate.push(`academicRecords.${index}.startDate`);
+        fieldsToValidate.push(`academicRecords.${index}.endDate`);
       });
       form.getValues("extracurricularActivities")?.forEach((_, index) => {
         fieldsToValidate.push(`extracurricularActivities.${index}.title`);
@@ -177,8 +177,8 @@ export function RegisterForm() {
             id: crypto.randomUUID(), 
             instituteName: ar.instituteName,
             major: ar.major,
-            startDate: ar.startDate instanceof Date ? format(ar.startDate, 'yyyy-MM-dd') : undefined,
-            endDate: ar.endDate instanceof Date ? format(ar.endDate, 'yyyy-MM-dd') : undefined,
+            startDate: ar.startDate ? format(ar.startDate, 'yyyy-MM-dd') : undefined,
+            endDate: ar.endDate ? format(ar.endDate, 'yyyy-MM-dd') : undefined,
         })) as AcademicRecordType[] || [],
         extracurricularActivities: data.extracurricularActivities?.map(ea => ({
             ...ea,
@@ -199,6 +199,107 @@ export function RegisterForm() {
         variant: 'destructive',
       });
     }
+  };
+
+  const DatePickerField = ({
+    field, // from RHF Controller
+    fromYear,
+    toYear,
+    label,
+    disabled
+  }: {
+    field: any;
+    fromYear: number;
+    toYear: number;
+    label: string;
+    disabled?: boolean;
+  }) => {
+    const [isPopoverOpen, setIsPopoverOpen] = React.useState(false);
+    const [tempSelectedDate, setTempSelectedDate] = React.useState<Date | undefined>(field.value);
+  
+    React.useEffect(() => { // Sync temp date if field.value changes externally
+        setTempSelectedDate(field.value);
+    }, [field.value]);
+
+    return (
+      <FormItem className="flex flex-col">
+        <FormLabel>{label}</FormLabel>
+        <Popover open={isPopoverOpen} onOpenChange={(open) => {
+            if (!open && tempSelectedDate !== field.value) { // If closing without confirm, reset temp date
+                setTempSelectedDate(field.value);
+            }
+            setIsPopoverOpen(open);
+        }}>
+          <PopoverTrigger asChild>
+            <FormControl>
+              <Button
+                variant={"outline"}
+                className={cn(
+                  "w-full justify-start text-left font-normal",
+                  !field.value && "text-muted-foreground"
+                )}
+                disabled={disabled}
+              >
+                <CalendarIcon className="mr-2 h-4 w-4" />
+                {field.value ? format(field.value, "MM/dd/yyyy") : <span>Pick a date</span>}
+              </Button>
+            </FormControl>
+          </PopoverTrigger>
+          <PopoverContent className="w-auto p-0">
+            <Calendar
+              mode="single"
+              selected={tempSelectedDate}
+              onSelect={setTempSelectedDate}
+              disabled={disabled}
+              initialFocus
+              fromYear={fromYear}
+              toYear={toYear}
+              captionLayout="dropdown-buttons"
+              footer={
+                <div className="flex items-center justify-between p-2 border-t">
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    onClick={() => setTempSelectedDate(startOfToday())}
+                    disabled={disabled}
+                  >
+                    Today
+                  </Button>
+                  <div className="space-x-2">
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      onClick={() => {
+                        setTempSelectedDate(field.value); // Reset temp to original field value
+                        setIsPopoverOpen(false);
+                      }}
+                      disabled={disabled}
+                    >
+                      Cancel
+                    </Button>
+                    <Button
+                      type="button"
+                      onClick={() => {
+                        if (tempSelectedDate && isValid(tempSelectedDate)) {
+                           field.onChange(tempSelectedDate);
+                        } else if (tempSelectedDate === undefined && field.value !== undefined) { // If user cleared date
+                           field.onChange(undefined);
+                        }
+                        setIsPopoverOpen(false);
+                      }}
+                      disabled={disabled || tempSelectedDate === field.value } // Disable if no change or invalid
+                    >
+                      Confirm
+                    </Button>
+                  </div>
+                </div>
+              }
+            />
+          </PopoverContent>
+        </Popover>
+        <FormMessage />
+      </FormItem>
+    );
   };
   
 
@@ -293,39 +394,13 @@ export function RegisterForm() {
                         control={form.control}
                         name="dateOfBirth"
                         render={({ field }) => (
-                            <FormItem className="flex flex-col">
-                                <FormLabel>Date of Birth</FormLabel>
-                                <Popover>
-                                    <PopoverTrigger asChild>
-                                      <FormControl>
-                                        <Button
-                                            variant={"outline"}
-                                            className={cn(
-                                                "w-full justify-start text-left font-normal",
-                                                !field.value && "text-muted-foreground"
-                                            )}
-                                            disabled={loading}
-                                            id={`${field.name}-trigger`}
-                                        >
-                                            <CalendarIcon className="mr-2 h-4 w-4" />
-                                            {field.value ? format(field.value, "PPP") : <span>Pick a date</span>}
-                                        </Button>
-                                      </FormControl>
-                                    </PopoverTrigger>
-                                    <PopoverContent className="w-auto p-0">
-                                        <Calendar
-                                            mode="single"
-                                            selected={field.value}
-                                            onSelect={(date) => { field.onChange(date); const popoverTrigger = document.getElementById(field.name + '-trigger'); if(popoverTrigger) popoverTrigger.focus(); }}
-                                            disabled={(date) => date > new Date() || date < new Date("1900-01-01") || loading }
-                                            initialFocus
-                                            fromYear={new Date().getFullYear() - 100}
-                                            toYear={new Date().getFullYear()}
-                                        />
-                                    </PopoverContent>
-                                </Popover>
-                                <FormMessage />
-                            </FormItem>
+                           <DatePickerField
+                             field={field}
+                             label="Date of Birth"
+                             fromYear={new Date().getFullYear() - 100}
+                             toYear={new Date().getFullYear()}
+                             disabled={loading}
+                           />
                         )}
                     />
                     <FormField control={form.control} name="contactNumber" render={({ field }) => (
@@ -376,86 +451,40 @@ export function RegisterForm() {
                               <PlusCircle className="mr-2 h-4 w-4" /> Add Academic Record
                           </Button>
                       </div>
-                      {academicFields.map((field, index) => (
-                        <Card key={field.id} className="p-3 mb-3 space-y-2 border-dashed">
-                           <FormField control={form.control} name={`academicRecords.${index}.instituteName`} render={({ field: itemField }) => (
+                      {academicFields.map((item, index) => (
+                        <Card key={item.id} className="p-3 mb-3 space-y-2 border-dashed">
+                           <FormField control={form.control} name={`academicRecords.${index}.instituteName`} render={({ field }) => (
                             <FormItem>
                               <FormLabel>Institute Name</FormLabel>
-                              <FormControl><Input placeholder="e.g., Stanford University" {...itemField} disabled={loading} /></FormControl>
+                              <FormControl><Input placeholder="e.g., Stanford University" {...field} disabled={loading} /></FormControl>
                               <FormMessage />
                             </FormItem>
                           )} />
-                          <FormField control={form.control} name={`academicRecords.${index}.major`} render={({ field: itemField }) => (
+                          <FormField control={form.control} name={`academicRecords.${index}.major`} render={({ field }) => (
                             <FormItem>
                               <FormLabel>Major / Degree</FormLabel>
-                              <FormControl><Input placeholder="e.g., B.S. Computer Science" {...itemField} disabled={loading} /></FormControl>
+                              <FormControl><Input placeholder="e.g., B.S. Computer Science" {...field} disabled={loading} /></FormControl>
                               <FormMessage />
                             </FormItem>
                           )} />
                           <div className="grid grid-cols-2 gap-3">
-                            <FormField control={form.control} name={`academicRecords.${index}.startDate`} render={({ field: itemField }) => (
-                               <FormItem className="flex flex-col">
-                                <FormLabel>Start Date</FormLabel>
-                                <Popover>
-                                    <PopoverTrigger asChild>
-                                     <FormControl>
-                                        <Button
-                                            variant={"outline"}
-                                            className={cn("w-full justify-start text-left font-normal", !itemField.value && "text-muted-foreground")}
-                                            disabled={loading}
-                                            id={`${itemField.name}-trigger-${index}`}
-                                        >
-                                            <CalendarIcon className="mr-2 h-4 w-4" />
-                                            {itemField.value ? format(new Date(itemField.value), "PPP") : <span>Pick a date</span>}
-                                        </Button>
-                                     </FormControl>
-                                    </PopoverTrigger>
-                                    <PopoverContent className="w-auto p-0">
-                                        <Calendar
-                                            mode="single"
-                                            selected={itemField.value ? new Date(itemField.value) : undefined}
-                                            onSelect={(date) => {itemField.onChange(date); const popoverTrigger = document.getElementById(`${itemField.name}-trigger-${index}`); if(popoverTrigger) popoverTrigger.focus();}}
-                                            disabled={(date) => date > addYears(new Date(), 10) || date < addYears(new Date(), -70) || loading}
-                                            initialFocus
-                                            fromYear={new Date().getFullYear() - 70}
-                                            toYear={new Date().getFullYear() + 10}
-                                        />
-                                    </PopoverContent>
-                                </Popover>
-                                <FormMessage />
-                              </FormItem>
+                            <FormField control={form.control} name={`academicRecords.${index}.startDate`} render={({ field }) => (
+                               <DatePickerField
+                                 field={field}
+                                 label="Start Date"
+                                 fromYear={new Date().getFullYear() - 70}
+                                 toYear={new Date().getFullYear() + 10}
+                                 disabled={loading}
+                               />
                             )} />
-                            <FormField control={form.control} name={`academicRecords.${index}.endDate`} render={({ field: itemField }) => (
-                               <FormItem className="flex flex-col">
-                                <FormLabel>End Date (or Expected)</FormLabel>
-                                 <Popover>
-                                    <PopoverTrigger asChild>
-                                      <FormControl>
-                                        <Button
-                                            variant={"outline"}
-                                            className={cn("w-full justify-start text-left font-normal", !itemField.value && "text-muted-foreground")}
-                                            disabled={loading}
-                                            id={`${itemField.name}-trigger-${index}`}
-                                        >
-                                            <CalendarIcon className="mr-2 h-4 w-4" />
-                                            {itemField.value ? format(new Date(itemField.value), "PPP") : <span>Pick a date</span>}
-                                        </Button>
-                                      </FormControl>
-                                    </PopoverTrigger>
-                                    <PopoverContent className="w-auto p-0">
-                                        <Calendar
-                                            mode="single"
-                                            selected={itemField.value ? new Date(itemField.value) : undefined}
-                                            onSelect={(date) => {itemField.onChange(date); const popoverTrigger = document.getElementById(`${itemField.name}-trigger-${index}`); if(popoverTrigger) popoverTrigger.focus();}}
-                                             disabled={(date) => date > addYears(new Date(), 15) || date < addYears(new Date(), -70) || loading}
-                                            initialFocus
-                                            fromYear={new Date().getFullYear() - 70}
-                                            toYear={new Date().getFullYear() + 15}
-                                        />
-                                    </PopoverContent>
-                                </Popover>
-                                <FormMessage />
-                              </FormItem>
+                            <FormField control={form.control} name={`academicRecords.${index}.endDate`} render={({ field }) => (
+                               <DatePickerField
+                                 field={field}
+                                 label="End Date (or Expected)"
+                                 fromYear={new Date().getFullYear() - 70}
+                                 toYear={new Date().getFullYear() + 15}
+                                 disabled={loading}
+                               />
                             )} />
                           </div>
                           <Button type="button" variant="destructive" size="sm" onClick={() => removeAcademic(index)} disabled={loading || academicFields.length <=1} className="mt-1">
@@ -472,19 +501,19 @@ export function RegisterForm() {
                               <PlusCircle className="mr-2 h-4 w-4" /> Add Activity
                           </Button>
                       </div>
-                      {extracurricularFields.map((field, index) => (
-                        <Card key={field.id} className="p-3 mb-3 space-y-2 border-dashed">
-                          <FormField control={form.control} name={`extracurricularActivities.${index}.title`} render={({ field: itemField }) => (
+                      {extracurricularFields.map((item, index) => (
+                        <Card key={item.id} className="p-3 mb-3 space-y-2 border-dashed">
+                          <FormField control={form.control} name={`extracurricularActivities.${index}.title`} render={({ field }) => (
                             <FormItem>
                               <FormLabel>Activity Title</FormLabel>
-                              <FormControl><Input placeholder="e.g., President of Coding Club" {...itemField} disabled={loading}/></FormControl>
+                              <FormControl><Input placeholder="e.g., President of Coding Club" {...field} disabled={loading}/></FormControl>
                               <FormMessage />
                             </FormItem>
                           )} />
-                          <FormField control={form.control} name={`extracurricularActivities.${index}.description`} render={({ field: itemField }) => (
+                          <FormField control={form.control} name={`extracurricularActivities.${index}.description`} render={({ field }) => (
                             <FormItem>
                               <FormLabel>Description</FormLabel>
-                              <FormControl><Textarea placeholder="Describe your role and achievements" rows={2} {...itemField} disabled={loading}/></FormControl>
+                              <FormControl><Textarea placeholder="Describe your role and achievements" rows={2} {...field} disabled={loading}/></FormControl>
                               <FormMessage />
                             </FormItem>
                           )} />
@@ -538,32 +567,26 @@ export function RegisterForm() {
                 ) : (
                   <Button
                     type="button"
-                    onClick={async () => {
-                      const isValid = await form.trigger(); // Validate all fields in the form
-                      if (isValid) {
-                        onSubmit(form.getValues()); // If all valid, call onSubmit with current form values
-                      } else {
-                        // Attempt to focus on the first field with an error
-                        const errors = form.formState.errors;
-                        const firstErrorField = Object.keys(errors)[0] as keyof RegisterFormValues | undefined;
-                        
-                        if (firstErrorField) {
-                            // Check if the error is in an array field
-                            if (firstErrorField.startsWith("academicRecords") || firstErrorField.startsWith("extracurricularActivities")) {
-                                // For array fields, focusing is more complex, so we'll rely on RHF's error messages
-                            } else {
-                                const fieldElement = document.querySelector(`[name="${firstErrorField}"]`) as HTMLElement;
+                     onClick={async () => {
+                        const isValid = await form.trigger(); 
+                        if (isValid) {
+                            onSubmit(form.getValues()); 
+                        } else {
+                            const errors = form.formState.errors;
+                            const firstErrorField = Object.keys(errors)[0] as keyof RegisterFormValues | undefined;
+                            
+                            if (firstErrorField) {
+                                const fieldElement = document.querySelector(`[name="${firstErrorField}"]`) as HTMLElement || document.getElementById(`${firstErrorField}-trigger`) as HTMLElement; // Try ID for popover triggers
                                 if (fieldElement) {
                                     fieldElement.focus();
                                 }
                             }
+                            toast({
+                                title: "Validation Error",
+                                description: "Please review the form for errors. Some fields might be invalid.",
+                                variant: "destructive",
+                            });
                         }
-                        toast({
-                          title: "Validation Error",
-                          description: "Please review the form for errors. Some fields might be invalid.",
-                          variant: "destructive",
-                        });
-                      }
                     }}
                     disabled={loading}
                   >
@@ -591,10 +614,11 @@ const Form = RHFFormProvider;
 
 const FormItemContext = React.createContext<{ id: string, name?: string } | undefined>(undefined);
 
+
 const FormField = <
   TFieldValues extends z.ZodType<any, any, any> = z.ZodType<any, any, any>,
-  TName extends keyof z.infer<TFieldValues> = keyof z.infer<TFieldValues>
->({
+  TName extends keyof z.infer<TFieldValues> | `academicRecords.${number}.${keyof z.infer<typeof academicRecordSchema>}` | `extracurricularActivities.${number}.${keyof z.infer<typeof extracurricularActivitySchema>}` = keyof z.infer<TFieldValues>
+>({ // Adjusted TName to support nested array field paths
   control,
   name,
   render,
@@ -619,8 +643,6 @@ const FormField = <
 
 const FormItem = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDivElement>>(({ className, ...props }, ref) => {
     const id = React.useId();
-    // If FormField is used, FormItemContext already provides id and name.
-    // If FormItem is used directly, it generates its own id.
     const existingContext = React.useContext(FormItemContext);
     const contextValue = React.useMemo(() => ({ 
         id: existingContext?.id || id, 
@@ -711,5 +733,4 @@ const FormDescription = React.forwardRef<HTMLParagraphElement, React.HTMLAttribu
 FormDescription.displayName = "FormDescription";
 
 export { Form, FormItem, FormControl, FormDescription, FormMessage, FormField };
-
     
