@@ -122,27 +122,33 @@ export function RegisterForm() {
   };
 
   const processWizardNextStep = async () => {
-    let fieldsToValidate: (keyof RegisterFormValues)[] = [];
+    let fieldsToValidate: (keyof RegisterFormValues | `academicRecords.${number}.instituteName` | `academicRecords.${number}.major` | `extracurricularActivities.${number}.title` | `extracurricularActivities.${number}.description` )[] = [];
     if (currentWizardStep === 1) {
       fieldsToValidate = ["aboutMe", "dateOfBirth", "contactNumber", "state", "country", "linkedinProfile", "hobbies"];
     } else if (currentWizardStep === 2) {
+      // For arrays, trigger validation for each item. This is a simplified approach.
+      // For more granular control, you might iterate and trigger specific array item fields.
       fieldsToValidate = ["academicRecords", "extracurricularActivities"];
+      form.getValues("academicRecords")?.forEach((_, index) => {
+        fieldsToValidate.push(`academicRecords.${index}.instituteName`);
+        fieldsToValidate.push(`academicRecords.${index}.major`);
+      });
+      form.getValues("extracurricularActivities")?.forEach((_, index) => {
+        fieldsToValidate.push(`extracurricularActivities.${index}.title`);
+        fieldsToValidate.push(`extracurricularActivities.${index}.description`);
+      });
     }
-    // No validation for step 3 fields ("lookingForKeywords") here, 
-    // it will be handled by the final form.handleSubmit(onSubmit) trigger.
-
-    const isValid = fieldsToValidate.length > 0 ? await form.trigger(fieldsToValidate as any) : true; 
+    
+    const isValid = fieldsToValidate.length > 0 ? await form.trigger(fieldsToValidate as any) : true;
     
     if (isValid) {
       if (currentWizardStep < TOTAL_WIZARD_STEPS) {
         setCurrentWizardStep(prev => prev + 1);
       }
-      // The 'else' case (final submission) is handled by the form's onSubmit triggered by the type="submit" button
-      // or by the explicit call to form.handleSubmit(onSubmit)() on the last step's button.
     } else {
         toast({
             title: "Validation Error",
-            description: "Please correct the errors before proceeding.",
+            description: "Please correct the errors in the current step before proceeding.",
             variant: "destructive",
         });
     }
@@ -157,12 +163,9 @@ export function RegisterForm() {
   const onSubmit = async (data: RegisterFormValues) => {
     try {
       const studentProfileData: Partial<StudentProfile> = {
-        // Basic Info from credentials stage
         firstName: data.firstName,
         lastName: data.lastName,
         gender: data.gender,
-
-        // Step 1 data
         aboutMe: data.aboutMe,
         dateOfBirth: data.dateOfBirth ? format(data.dateOfBirth, 'yyyy-MM-dd') : undefined,
         contactNumber: data.contactNumber,
@@ -170,20 +173,17 @@ export function RegisterForm() {
         country: data.country,
         linkedinProfile: data.linkedinProfile,
         hobbies: data.hobbies,
-
-        // Step 2 data
         academicRecords: data.academicRecords?.map(ar => ({
-            ...ar,
             id: crypto.randomUUID(), 
-            startDate: ar.startDate ? format(new Date(ar.startDate), 'yyyy-MM-dd') : undefined,
-            endDate: ar.endDate ? format(new Date(ar.endDate), 'yyyy-MM-dd') : undefined,
+            instituteName: ar.instituteName,
+            major: ar.major,
+            startDate: ar.startDate instanceof Date ? format(ar.startDate, 'yyyy-MM-dd') : undefined,
+            endDate: ar.endDate instanceof Date ? format(ar.endDate, 'yyyy-MM-dd') : undefined,
         })) as AcademicRecordType[] || [],
         extracurricularActivities: data.extracurricularActivities?.map(ea => ({
             ...ea,
             id: crypto.randomUUID(), 
         })) as ExtracurricularActivityType[] || [],
-        
-        // Step 3 data
         lookingForKeywords: data.lookingForKeywords,
       };
       
@@ -289,7 +289,7 @@ export function RegisterForm() {
                         <FormMessage />
                       </FormItem>
                     )} />
-                    <FormField
+                     <FormField
                         control={form.control}
                         name="dateOfBirth"
                         render={({ field }) => (
@@ -305,6 +305,7 @@ export function RegisterForm() {
                                                 !field.value && "text-muted-foreground"
                                             )}
                                             disabled={loading}
+                                            id={`${field.name}-trigger`}
                                         >
                                             <CalendarIcon className="mr-2 h-4 w-4" />
                                             {field.value ? format(field.value, "PPP") : <span>Pick a date</span>}
@@ -402,7 +403,7 @@ export function RegisterForm() {
                                             variant={"outline"}
                                             className={cn("w-full justify-start text-left font-normal", !itemField.value && "text-muted-foreground")}
                                             disabled={loading}
-                                            id={`${itemField.name}-trigger`}
+                                            id={`${itemField.name}-trigger-${index}`}
                                         >
                                             <CalendarIcon className="mr-2 h-4 w-4" />
                                             {itemField.value ? format(new Date(itemField.value), "PPP") : <span>Pick a date</span>}
@@ -413,8 +414,8 @@ export function RegisterForm() {
                                         <Calendar
                                             mode="single"
                                             selected={itemField.value ? new Date(itemField.value) : undefined}
-                                            onSelect={(date) => {itemField.onChange(date); const popoverTrigger = document.getElementById(`${itemField.name}-trigger`); if(popoverTrigger) popoverTrigger.focus();}}
-                                            disabled={(date) => date < new Date("1950-01-01") || date > addYears(new Date(), 10) || loading}
+                                            onSelect={(date) => {itemField.onChange(date); const popoverTrigger = document.getElementById(`${itemField.name}-trigger-${index}`); if(popoverTrigger) popoverTrigger.focus();}}
+                                            disabled={(date) => date > addYears(new Date(), 10) || date < addYears(new Date(), -70) || loading}
                                             initialFocus
                                             fromYear={new Date().getFullYear() - 70}
                                             toYear={new Date().getFullYear() + 10}
@@ -434,7 +435,7 @@ export function RegisterForm() {
                                             variant={"outline"}
                                             className={cn("w-full justify-start text-left font-normal", !itemField.value && "text-muted-foreground")}
                                             disabled={loading}
-                                            id={`${itemField.name}-trigger`}
+                                            id={`${itemField.name}-trigger-${index}`}
                                         >
                                             <CalendarIcon className="mr-2 h-4 w-4" />
                                             {itemField.value ? format(new Date(itemField.value), "PPP") : <span>Pick a date</span>}
@@ -445,8 +446,8 @@ export function RegisterForm() {
                                         <Calendar
                                             mode="single"
                                             selected={itemField.value ? new Date(itemField.value) : undefined}
-                                            onSelect={(date) => {itemField.onChange(date); const popoverTrigger = document.getElementById(`${itemField.name}-trigger`); if(popoverTrigger) popoverTrigger.focus();}}
-                                            disabled={(date) => date < new Date("1950-01-01") || date > addYears(new Date(), 15) || loading}
+                                            onSelect={(date) => {itemField.onChange(date); const popoverTrigger = document.getElementById(`${itemField.name}-trigger-${index}`); if(popoverTrigger) popoverTrigger.focus();}}
+                                             disabled={(date) => date > addYears(new Date(), 15) || date < addYears(new Date(), -70) || loading}
                                             initialFocus
                                             fromYear={new Date().getFullYear() - 70}
                                             toYear={new Date().getFullYear() + 15}
@@ -528,14 +529,44 @@ export function RegisterForm() {
                   <Button type="button" variant="outline" onClick={processWizardPrevStep} disabled={loading}>
                     <ArrowLeft className="mr-2 h-4 w-4" /> Previous
                   </Button>
-                ) : <div></div>} {/* Placeholder to maintain space if no "Previous" button */}
+                ) : <div></div>}
                 
                 {currentWizardStep < TOTAL_WIZARD_STEPS ? (
                   <Button type="button" onClick={processWizardNextStep} disabled={loading}>
                     Next <ArrowRight className="ml-2 h-4 w-4" />
                   </Button>
                 ) : (
-                  <Button type="button" onClick={() => form.handleSubmit(onSubmit)()} disabled={loading}> 
+                  <Button
+                    type="button"
+                    onClick={async () => {
+                      const isValid = await form.trigger(); // Validate all fields in the form
+                      if (isValid) {
+                        onSubmit(form.getValues()); // If all valid, call onSubmit with current form values
+                      } else {
+                        // Attempt to focus on the first field with an error
+                        const errors = form.formState.errors;
+                        const firstErrorField = Object.keys(errors)[0] as keyof RegisterFormValues | undefined;
+                        
+                        if (firstErrorField) {
+                            // Check if the error is in an array field
+                            if (firstErrorField.startsWith("academicRecords") || firstErrorField.startsWith("extracurricularActivities")) {
+                                // For array fields, focusing is more complex, so we'll rely on RHF's error messages
+                            } else {
+                                const fieldElement = document.querySelector(`[name="${firstErrorField}"]`) as HTMLElement;
+                                if (fieldElement) {
+                                    fieldElement.focus();
+                                }
+                            }
+                        }
+                        toast({
+                          title: "Validation Error",
+                          description: "Please review the form for errors. Some fields might be invalid.",
+                          variant: "destructive",
+                        });
+                      }
+                    }}
+                    disabled={loading}
+                  >
                     {loading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <UserPlus className="mr-2 h-4 w-4" />}
                     Complete Registration
                   </Button>
@@ -556,11 +587,9 @@ export function RegisterForm() {
   );
 }
 
-// Helper components for react-hook-form integration (from ShadCN docs, simplified)
-// These are local to this file to keep RegisterForm self-contained with its specific FormField context
 const Form = RHFFormProvider; 
 
-const FormItemContext = React.createContext<{ id: string } | undefined>(undefined);
+const FormItemContext = React.createContext<{ id: string, name?: string } | undefined>(undefined);
 
 const FormField = <
   TFieldValues extends z.ZodType<any, any, any> = z.ZodType<any, any, any>,
@@ -577,7 +606,6 @@ const FormField = <
   const id = React.useId();
   const contextValue = React.useMemo(() => ({ id, name: name as string }), [id, name]);
   return (
-    // @ts-ignore
     <FormItemContext.Provider value={contextValue}>
       <Controller
         control={control}
@@ -591,9 +619,15 @@ const FormField = <
 
 const FormItem = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDivElement>>(({ className, ...props }, ref) => {
     const id = React.useId();
-    const contextValue = React.useMemo(() => ({ id }), [id]); 
+    // If FormField is used, FormItemContext already provides id and name.
+    // If FormItem is used directly, it generates its own id.
+    const existingContext = React.useContext(FormItemContext);
+    const contextValue = React.useMemo(() => ({ 
+        id: existingContext?.id || id, 
+        name: existingContext?.name 
+    }), [existingContext, id]);
+    
     return (
-      // @ts-ignore
       <FormItemContext.Provider value={contextValue}>
         <div ref={ref} className={cn("space-y-1.5", className)} {...props} />
       </FormItemContext.Provider>
@@ -608,7 +642,6 @@ const FormLabel = React.forwardRef<
 >(({ className, ...props }, ref) => {
   const itemContext = React.useContext(FormItemContext);
   const { getFieldState, formState } = useFormContext();
-  // @ts-ignore
   const fieldName = itemContext?.name || '';
   let error;
   if (fieldName) {
@@ -620,7 +653,6 @@ const FormLabel = React.forwardRef<
   return (
     <Label
       ref={ref}
-      // @ts-ignore
       htmlFor={itemContext?.id}
       className={cn(error && "text-destructive", className)}
       {...props}
@@ -633,7 +665,6 @@ FormLabel.displayName = "FormLabel";
 const FormControl = React.forwardRef<React.ElementRef<typeof Slot>, React.ComponentPropsWithoutRef<typeof Slot>>(({ ...props }, ref) => {
     const itemContext = React.useContext(FormItemContext);
     const { getFieldState, formState } = useFormContext();
-    // @ts-ignore
     const fieldName = itemContext?.name || '';
     let error;
      if (fieldName) {
@@ -645,9 +676,7 @@ const FormControl = React.forwardRef<React.ElementRef<typeof Slot>, React.Compon
 
     return <Slot 
       ref={ref} 
-      // @ts-ignore
       id={itemContext?.id} 
-      // @ts-ignore
       aria-describedby={!error ? `${itemContext?.id}-description` : `${itemContext?.id}-description ${itemContext?.id}-message`} 
       aria-invalid={!!error} 
       {...props} />;
@@ -658,7 +687,6 @@ FormControl.displayName = "FormControl";
 const FormMessage = React.forwardRef<HTMLParagraphElement, React.HTMLAttributes<HTMLParagraphElement>>(({ className, children, ...props }, ref) => {
     const itemContext = React.useContext(FormItemContext);
     const { getFieldState, formState } = useFormContext(); 
-    // @ts-ignore
     const fieldName = itemContext?.name || '';
     let message = children;
 
@@ -671,17 +699,17 @@ const FormMessage = React.forwardRef<HTMLParagraphElement, React.HTMLAttributes<
         } catch (e) { /* ignore if field not found */ }
     }
 
-    // @ts-ignore
-    return message ? <p ref={ref} id={`${itemContext?.id}-message`} className={cn("text-xs font-medium text-destructive", className)} {...props}>{message}</p> : null;
+    return message ? <p ref={ref} id={`${itemContext?.id}-message`} className={cn("text-xs font-medium text-destructive", className)} {...props}>{message as React.ReactNode}</p> : null;
 });
 FormMessage.displayName = "FormMessage";
 
 const FormDescription = React.forwardRef<HTMLParagraphElement, React.HTMLAttributes<HTMLParagraphElement>>(({ className, children, ...props }, ref) => {
   const itemContext = React.useContext(FormItemContext);
-  // @ts-ignore
   const id = itemContext ? `${itemContext.id}-description` : undefined;
   return children ? <p ref={ref} id={id} className={cn("text-xs text-muted-foreground", className)} {...props}>{children}</p> : null;
 });
 FormDescription.displayName = "FormDescription";
 
 export { Form, FormItem, FormControl, FormDescription, FormMessage, FormField };
+
+    
