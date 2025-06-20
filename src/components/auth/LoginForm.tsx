@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, type FormEvent } from 'react';
@@ -10,6 +11,7 @@ import { useToast } from '@/hooks/use-toast';
 import type { Role } from '@/lib/types';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { LogIn } from 'lucide-react';
+import Link from 'next/link';
 
 export function LoginForm() {
   const [email, setEmail] = useState('');
@@ -85,10 +87,13 @@ export function LoginForm() {
             </p>
           </div>
         </CardContent>
-        <CardFooter>
+        <CardFooter className="flex flex-col gap-3">
           <Button type="submit" className="w-full" disabled={loading}>
             <LogIn className="mr-2 h-4 w-4" />
             {loading ? 'Logging in...' : 'Login'}
+          </Button>
+          <Button variant="link" size="sm" asChild className="p-0 h-auto">
+            <Link href="/register">Don't have an account? Register</Link>
           </Button>
         </CardFooter>
       </form>
