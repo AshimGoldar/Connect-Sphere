@@ -18,8 +18,8 @@ export interface AcademicRecord {
   id: string; // For key prop in React
   instituteName: string;
   major: string;
-  startDate?: string; // ISO string or YYYY-MM-DD
-  endDate?: string; // ISO string or YYYY-MM-DD
+  startDate?: string; // YYYY-MM-DD
+  endDate?: string; // YYYY-MM-DD
 }
 
 export interface ExtracurricularActivity {
@@ -29,22 +29,22 @@ export interface ExtracurricularActivity {
 }
 
 export interface StudentProfile {
-  id:string; // Should match studentProfileId in AuthenticatedUser
-  userId: string; // Should match User.id
+  id:string; 
+  userId: string; 
 
   // Basic registration fields
   firstName: string;
   lastName: string;
-  gender: string; // e.g., "male", "female", "other", "prefer_not_to_say"
+  gender: string; 
 
   // Step 1: Basic Details
   aboutMe?: string;
-  dateOfBirth?: string; // ISO string or YYYY-MM-DD
+  dateOfBirth?: string; // YYYY-MM-DD
   contactNumber?: string;
   state?: string;
   country?: string;
   linkedinProfile?: string;
-  hobbies?: string; // Comma-separated or array
+  hobbies?: string; 
 
   // Step 2: Academic Information
   academicRecords: AcademicRecord[];
@@ -58,7 +58,7 @@ export interface StudentProfile {
   bio?: string; // Could be same as aboutMe
 
   // Step 3: What are you looking for
-  lookingForKeywords?: string; // Comma-separated or array
+  lookingForKeywords?: string; 
 }
 
 export interface MentorProfile {
@@ -128,3 +128,4 @@ export interface MatchedMentor {
   rank: number;
   reason: string;
 }
+

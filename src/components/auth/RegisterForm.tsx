@@ -2,7 +2,7 @@
 "use client";
 
 import * as React from "react"; 
-import { useState, type FormEvent } from 'react';
+import { useState } from 'react';
 import { useAuth } from '@/hooks/useAuth';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -10,14 +10,17 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Popover, PopoverTrigger, PopoverContent } from "@/components/ui/popover";
+import { Calendar } from "@/components/ui/calendar";
 import { useToast } from '@/hooks/use-toast';
-import { UserPlus, Loader2, ArrowRight, ArrowLeft, PlusCircle, Trash2 } from 'lucide-react';
+import { UserPlus, Loader2, ArrowRight, ArrowLeft, PlusCircle, Trash2, CalendarIcon } from 'lucide-react';
 import Link from 'next/link';
 import { useForm, useFieldArray, Controller, useFormContext, FormProvider } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
 import { cn } from '@/lib/utils';
 import type { StudentProfile, AcademicRecord, ExtracurricularActivity } from '@/lib/types';
+import { format, parseISO } from 'date-fns';
 
 const academicRecordSchema = z.object({
   instituteName: z.string().min(1, "Institute name is required"),
@@ -42,7 +45,7 @@ const registerFormSchema = z.object({
   
   // Wizard Step 1: Basic Details (Profile)
   aboutMe: z.string().optional(),
-  dateOfBirth: z.string({ required_error: "Date of birth is required." }).min(10, "Date must be in YYYY-MM-DD format").regex(/^\d{4}-\d{2}-\d{2}$/, "Invalid date format. Use YYYY-MM-DD"),
+  dateOfBirth: z.date({ required_error: "Date of birth is required." }),
   contactNumber: z.string().optional(),
   state: z.string().optional(),
   country: z.string().optional(),
@@ -80,7 +83,7 @@ export function RegisterForm() {
       password: '',
       confirmPassword: '',
       aboutMe: '',
-      dateOfBirth: '',
+      dateOfBirth: undefined,
       contactNumber: '',
       state: '',
       country: '',
@@ -144,7 +147,7 @@ export function RegisterForm() {
 
   const processWizardPrevStep = () => {
     if (currentWizardStep > 1) {
-      setCurrentWizardStep(prev => prev - 1);
+      setCurrentWizardStep(prev => prev + 1);
     }
   };
 
@@ -155,7 +158,7 @@ export function RegisterForm() {
         lastName: data.lastName,
         gender: data.gender,
         aboutMe: data.aboutMe,
-        dateOfBirth: data.dateOfBirth,
+        dateOfBirth: data.dateOfBirth ? format(data.dateOfBirth, 'yyyy-MM-dd') : undefined,
         contactNumber: data.contactNumber,
         state: data.state,
         country: data.country,
@@ -200,7 +203,7 @@ export function RegisterForm() {
           <CardDescription>Profile Setup: Step {currentWizardStep} of {TOTAL_WIZARD_STEPS}</CardDescription>
         )}
       </CardHeader>
-      <FormProvider {...form}> {}
+      <FormProvider {...form}>
         <form onSubmit={form.handleSubmit(onSubmit)}>
           <CardContent className="space-y-4">
             {registrationStage === 'credentials' && (
@@ -276,13 +279,48 @@ export function RegisterForm() {
                         <FormMessage>{form.formState.errors.aboutMe?.message}</FormMessage>
                       </FormItem>
                     )} />
-                     <FormField control={form.control} name="dateOfBirth" render={({ field }) => (
-                      <FormItem>
-                        <Label htmlFor="dateOfBirth">Date of Birth</Label>
-                        <Input id="dateOfBirth" type="text" placeholder="YYYY-MM-DD" {...field} disabled={loading} />
-                        <FormMessage>{form.formState.errors.dateOfBirth?.message}</FormMessage>
-                      </FormItem>
-                    )} />
+                    <FormField
+                        control={form.control}
+                        name="dateOfBirth"
+                        render={({ field }) => (
+                            <FormItem className="flex flex-col">
+                                <Label>Date of Birth</Label>
+                                <Popover>
+                                    <PopoverTrigger asChild>
+                                        <Button
+                                            variant={"outline"}
+                                            className={cn(
+                                                "w-full justify-start text-left font-normal",
+                                                !field.value && "text-muted-foreground"
+                                            )}
+                                            disabled={loading}
+                                        >
+                                            <CalendarIcon className="mr-2 h-4 w-4" />
+                                            {field.value ? format(field.value, "PPP") : <span>Pick a date</span>}
+                                        </Button>
+                                    </PopoverTrigger>
+                                    <PopoverContent className="w-auto p-0">
+                                        <Calendar
+                                            mode="single"
+                                            selected={field.value}
+                                            onSelect={(date) => {
+                                                field.onChange(date);
+                                                // Optionally close popover on select:
+                                                // const trigger = document.getElementById('dateOfBirth-trigger');
+                                                // if (trigger) trigger.click(); 
+                                            }}
+                                            disabled={(date) => date > new Date() || date < new Date("1900-01-01") || loading }
+                                            initialFocus
+                                            captionLayout="dropdown-buttons"
+                                            fromYear={new Date().getFullYear() - 100}
+                                            toYear={new Date().getFullYear()}
+                                        />
+                                    </PopoverContent>
+                                </Popover>
+                                <FormMessage>{form.formState.errors.dateOfBirth?.message}</FormMessage>
+                            </FormItem>
+                        )}
+                    />
                     <FormField control={form.control} name="contactNumber" render={({ field }) => (
                       <FormItem>
                         <Label htmlFor="contactNumber">Contact Number</Label>
@@ -434,7 +472,7 @@ export function RegisterForm() {
                   <Button type="button" variant="outline" onClick={processWizardPrevStep} disabled={loading}>
                     <ArrowLeft className="mr-2 h-4 w-4" /> Previous
                   </Button>
-                ) : <div></div>} {}
+                ) : <div></div>} 
                 
                 {currentWizardStep < TOTAL_WIZARD_STEPS ? (
                   <Button type="button" onClick={processWizardNextStep} disabled={loading}>
@@ -532,3 +570,4 @@ const FormDescription = React.forwardRef<HTMLParagraphElement, React.HTMLAttribu
   return children ? <p ref={ref} id={id} className={cn("text-xs text-muted-foreground", className)} {...props}>{children}</p> : null;
 });
 FormDescription.displayName = "FormDescription";
+
