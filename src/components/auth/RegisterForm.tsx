@@ -444,9 +444,9 @@ export function RegisterForm() {
           <CardFooter className="flex justify-between pt-4">
             {registrationStage === 'credentials' && (
               <>
-                <Link href="/login" passHref legacyBehavior>
-                  <Button variant="link" size="sm" className="p-0 h-auto text-xs" disabled={loading}>
-                    Already have an account? Login
+                <Link href="/login">
+                  <Button variant="link" size="sm" className="p-0 h-auto text-xs" disabled={loading} asChild>
+                    <span>Already have an account? Login</span>
                   </Button>
                 </Link>
                 <Button type="button" onClick={handleCredentialSubmit} disabled={loading}>
@@ -460,7 +460,7 @@ export function RegisterForm() {
                   <Button type="button" variant="outline" onClick={processWizardPrevStep} disabled={loading}>
                     <ArrowLeft className="mr-2 h-4 w-4" /> Previous
                   </Button>
-                ) : <div><Link href="/login" passHref legacyBehavior><Button variant="link" size="sm" className="p-0 h-auto text-xs" disabled={loading}>Already have an account? Login</Button></Link></div>}
+                ) : <div><Link href="/login"><Button variant="link" size="sm" className="p-0 h-auto text-xs" disabled={loading} asChild><span>Already have an account? Login</span></Button></Link></div>}
                 
                 {currentWizardStep < TOTAL_WIZARD_STEPS ? (
                   <Button type="button" onClick={processWizardNextStep} disabled={loading}>
@@ -488,6 +488,9 @@ export function RegisterForm() {
   );
 }
 
+// Helper components for react-hook-form integration
+const FormItemContext = React.createContext<{ id: string } | undefined>(undefined);
+
 const FormField = React.forwardRef<HTMLDivElement, Controller<RegisterFormValues>>(({ control, name, render, ...props }: any, ref) => {
     return (
         <Controller
@@ -503,7 +506,6 @@ FormField.displayName = "FormField";
 
 const FormItem = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDivElement>>(({ className, ...props }, ref) => {
     const id = React.useId();
-    // Ensure we pass the context value for useFormField to consume
     const contextValue = React.useMemo(() => ({ id }), [id]);
     return (
       <FormItemContext.Provider value={contextValue}>
@@ -513,25 +515,34 @@ const FormItem = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDivEl
 });
 FormItem.displayName = "FormItem";
 
-// Create FormItemContext
-const FormItemContext = React.createContext<{ id: string } | undefined>(undefined);
-
 
 const FormControl = React.forwardRef<HTMLSlotElement, React.HTMLAttributes<HTMLSlotElement>>(({ ...props }, ref) => {
     const context = useFormContext();
     const itemContext = React.useContext(FormItemContext);
 
     if (!context || !itemContext) {
-      // This should ideally not happen if FormField and FormItem are used correctly
       return <div ref={ref as any} {...props} />;
     }
-    // Assuming 'name' prop is passed down or inferable for getFieldState
-    // For simplicity, we might need to adjust how 'name' is accessed if it's not directly on props
-    // Or rely on Controller to manage this linkage.
-    // This simplified FormControl might not fully utilize useFormField hook's capabilities if not used within FormField.
-    const { error, formItemId, formDescriptionId, formMessageId } = context.getFieldState(props.id || itemContext.id, context.formState) as any; 
+    
+    const fieldName = (props as any).name || (context as any).name || itemContext.id;
+    
+    let error, formItemId, formDescriptionId, formMessageId;
+    try {
+        const fieldState = context.getFieldState(fieldName, context.formState);
+        error = fieldState.error;
+        formItemId = itemContext.id; // Ensure formItemId comes from itemContext
+        formDescriptionId = `${itemContext.id}-description`;
+        formMessageId = `${itemContext.id}-message`;
+    } catch(e) {
+        // Fallback if getFieldState fails (e.g. name not found)
+        error = undefined;
+        formItemId = itemContext.id;
+        formDescriptionId = `${itemContext.id}-description`;
+        formMessageId = `${itemContext.id}-message`;
+    }
 
-    return <div ref={ref as any} id={formItemId || itemContext.id} aria-describedby={!error ? formDescriptionId : `${formDescriptionId} ${formMessageId}`} aria-invalid={!!error} {...props} />;
+
+    return <div ref={ref as any} id={formItemId} aria-describedby={!error ? formDescriptionId : `${formDescriptionId} ${formMessageId}`} aria-invalid={!!error} {...props} />;
 });
 FormControl.displayName = "FormControl";
 
@@ -542,7 +553,9 @@ const FormMessage = React.forwardRef<HTMLParagraphElement, React.HTMLAttributes<
 FormMessage.displayName = "FormMessage";
 
 const FormDescription = React.forwardRef<HTMLParagraphElement, React.HTMLAttributes<HTMLParagraphElement>>(({ className, children, ...props }, ref) => {
-  return children ? <p ref={ref} className={cn("text-xs text-muted-foreground", className)} {...props}>{children}</p> : null;
+  const itemContext = React.useContext(FormItemContext);
+  const id = itemContext ? `${itemContext.id}-description` : undefined;
+  return children ? <p ref={ref} id={id} className={cn("text-xs text-muted-foreground", className)} {...props}>{children}</p> : null;
 });
 FormDescription.displayName = "FormDescription";
 
