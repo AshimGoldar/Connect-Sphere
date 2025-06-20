@@ -22,6 +22,8 @@ import { cn } from '@/lib/utils';
 import type { StudentProfile, AcademicRecord as AcademicRecordType, ExtracurricularActivity as ExtracurricularActivityType } from '@/lib/types';
 import { format, parseISO, addYears, isValid, startOfToday } from 'date-fns';
 import { Slot } from "@radix-ui/react-slot";
+import * as LabelPrimitive from "@radix-ui/react-label"
+
 
 const academicRecordSchema = z.object({
   instituteName: z.string().min(1, "Institute name is required"),
@@ -217,7 +219,7 @@ export function RegisterForm() {
     const [isPopoverOpen, setIsPopoverOpen] = React.useState(false);
     const [tempSelectedDate, setTempSelectedDate] = React.useState<Date | undefined>(field.value);
   
-    React.useEffect(() => { // Sync temp date if field.value changes externally
+    React.useEffect(() => { 
         setTempSelectedDate(field.value);
     }, [field.value]);
 
@@ -225,7 +227,7 @@ export function RegisterForm() {
       <FormItem className="flex flex-col">
         <FormLabel>{label}</FormLabel>
         <Popover open={isPopoverOpen} onOpenChange={(open) => {
-            if (!open && tempSelectedDate !== field.value) { // If closing without confirm, reset temp date
+            if (!open && tempSelectedDate !== field.value) { 
                 setTempSelectedDate(field.value);
             }
             setIsPopoverOpen(open);
@@ -254,13 +256,20 @@ export function RegisterForm() {
               initialFocus
               fromYear={fromYear}
               toYear={toYear}
-              captionLayout="dropdown-buttons"
               footer={
                 <div className="flex items-center justify-between p-2 border-t">
                   <Button
                     type="button"
                     variant="ghost"
-                    onClick={() => setTempSelectedDate(startOfToday())}
+                    size="sm"
+                    onClick={() => {
+                        const today = startOfToday();
+                        setTempSelectedDate(today);
+                         if (isValid(today)) {
+                           field.onChange(today);
+                        }
+                        setIsPopoverOpen(false);
+                    }}
                     disabled={disabled}
                   >
                     Today
@@ -269,8 +278,9 @@ export function RegisterForm() {
                     <Button
                       type="button"
                       variant="ghost"
+                      size="sm"
                       onClick={() => {
-                        setTempSelectedDate(field.value); // Reset temp to original field value
+                        setTempSelectedDate(field.value); 
                         setIsPopoverOpen(false);
                       }}
                       disabled={disabled}
@@ -279,15 +289,16 @@ export function RegisterForm() {
                     </Button>
                     <Button
                       type="button"
+                      size="sm"
                       onClick={() => {
                         if (tempSelectedDate && isValid(tempSelectedDate)) {
                            field.onChange(tempSelectedDate);
-                        } else if (tempSelectedDate === undefined && field.value !== undefined) { // If user cleared date
+                        } else if (tempSelectedDate === undefined && field.value !== undefined) { 
                            field.onChange(undefined);
                         }
                         setIsPopoverOpen(false);
                       }}
-                      disabled={disabled || tempSelectedDate === field.value } // Disable if no change or invalid
+                      disabled={disabled || tempSelectedDate === field.value } 
                     >
                       Confirm
                     </Button>
@@ -576,7 +587,7 @@ export function RegisterForm() {
                             const firstErrorField = Object.keys(errors)[0] as keyof RegisterFormValues | undefined;
                             
                             if (firstErrorField) {
-                                const fieldElement = document.querySelector(`[name="${firstErrorField}"]`) as HTMLElement || document.getElementById(`${firstErrorField}-trigger`) as HTMLElement; // Try ID for popover triggers
+                                const fieldElement = document.querySelector(`[name="${firstErrorField}"]`) as HTMLElement || document.getElementById(`${firstErrorField}-trigger`) as HTMLElement; 
                                 if (fieldElement) {
                                     fieldElement.focus();
                                 }
@@ -618,7 +629,7 @@ const FormItemContext = React.createContext<{ id: string, name?: string } | unde
 const FormField = <
   TFieldValues extends z.ZodType<any, any, any> = z.ZodType<any, any, any>,
   TName extends keyof z.infer<TFieldValues> | `academicRecords.${number}.${keyof z.infer<typeof academicRecordSchema>}` | `extracurricularActivities.${number}.${keyof z.infer<typeof extracurricularActivitySchema>}` = keyof z.infer<TFieldValues>
->({ // Adjusted TName to support nested array field paths
+>({ 
   control,
   name,
   render,
