@@ -128,15 +128,17 @@ export function RegisterForm() {
     } else if (currentWizardStep === 2) {
       fieldsToValidate = ["academicRecords", "extracurricularActivities"];
     }
-    // Step 3 validation is handled by the overall form submission via form.handleSubmit
+    // No validation for step 3 fields ("lookingForKeywords") here, 
+    // it will be handled by the final form.handleSubmit(onSubmit) trigger.
 
-    const isValid = await form.trigger(fieldsToValidate as any); 
+    const isValid = fieldsToValidate.length > 0 ? await form.trigger(fieldsToValidate as any) : true; 
     
     if (isValid) {
-      if (currentWizardStep < TOTAL_WIZARD_STEPS) { // This ensures we only advance if not on the last step
+      if (currentWizardStep < TOTAL_WIZARD_STEPS) {
         setCurrentWizardStep(prev => prev + 1);
       }
-      // The 'else' case (final submission) is handled by the form's onSubmit triggered by the type="submit" button.
+      // The 'else' case (final submission) is handled by the form's onSubmit triggered by the type="submit" button
+      // or by the explicit call to form.handleSubmit(onSubmit)() on the last step's button.
     } else {
         toast({
             title: "Validation Error",
@@ -155,9 +157,12 @@ export function RegisterForm() {
   const onSubmit = async (data: RegisterFormValues) => {
     try {
       const studentProfileData: Partial<StudentProfile> = {
+        // Basic Info from credentials stage
         firstName: data.firstName,
         lastName: data.lastName,
         gender: data.gender,
+
+        // Step 1 data
         aboutMe: data.aboutMe,
         dateOfBirth: data.dateOfBirth ? format(data.dateOfBirth, 'yyyy-MM-dd') : undefined,
         contactNumber: data.contactNumber,
@@ -165,16 +170,20 @@ export function RegisterForm() {
         country: data.country,
         linkedinProfile: data.linkedinProfile,
         hobbies: data.hobbies,
+
+        // Step 2 data
         academicRecords: data.academicRecords?.map(ar => ({
             ...ar,
             id: crypto.randomUUID(), 
-            startDate: ar.startDate ? format(ar.startDate, 'yyyy-MM-dd') : undefined,
-            endDate: ar.endDate ? format(ar.endDate, 'yyyy-MM-dd') : undefined,
+            startDate: ar.startDate ? format(new Date(ar.startDate), 'yyyy-MM-dd') : undefined,
+            endDate: ar.endDate ? format(new Date(ar.endDate), 'yyyy-MM-dd') : undefined,
         })) as AcademicRecordType[] || [],
         extracurricularActivities: data.extracurricularActivities?.map(ea => ({
             ...ea,
             id: crypto.randomUUID(), 
         })) as ExtracurricularActivityType[] || [],
+        
+        // Step 3 data
         lookingForKeywords: data.lookingForKeywords,
       };
       
@@ -212,25 +221,25 @@ export function RegisterForm() {
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                   <FormField control={form.control} name="firstName" render={({ field }) => (
                     <FormItem>
-                      <Label htmlFor="firstName">First Name</Label>
-                      <Input id="firstName" placeholder="John" {...field} disabled={loading} />
-                      <FormMessage>{form.formState.errors.firstName?.message}</FormMessage>
+                      <FormLabel>First Name</FormLabel>
+                      <FormControl><Input placeholder="John" {...field} disabled={loading} /></FormControl>
+                      <FormMessage />
                     </FormItem>
                   )} />
                   <FormField control={form.control} name="lastName" render={({ field }) => (
                     <FormItem>
-                      <Label htmlFor="lastName">Last Name</Label>
-                      <Input id="lastName" placeholder="Doe" {...field} disabled={loading} />
-                      <FormMessage>{form.formState.errors.lastName?.message}</FormMessage>
+                      <FormLabel>Last Name</FormLabel>
+                      <FormControl><Input placeholder="Doe" {...field} disabled={loading} /></FormControl>
+                      <FormMessage />
                     </FormItem>
                   )} />
                 </div>
                 <FormField control={form.control} name="gender" render={({ field }) => (
                     <FormItem>
-                      <Label htmlFor="gender">Gender</Label>
+                      <FormLabel>Gender</FormLabel>
                       <Select onValueChange={field.onChange} defaultValue={field.value} disabled={loading}>
                           <FormControl>
-                              <SelectTrigger id="gender"><SelectValue placeholder="Select gender" /></SelectTrigger>
+                              <SelectTrigger><SelectValue placeholder="Select gender" /></SelectTrigger>
                           </FormControl>
                           <SelectContent>
                               <SelectItem value="male">Male</SelectItem>
@@ -239,29 +248,29 @@ export function RegisterForm() {
                               <SelectItem value="prefer_not_to_say">Prefer not to say</SelectItem>
                           </SelectContent>
                       </Select>
-                      <FormMessage>{form.formState.errors.gender?.message}</FormMessage>
+                      <FormMessage />
                     </FormItem>
                 )} />
                 <FormField control={form.control} name="email" render={({ field }) => (
                   <FormItem>
-                    <Label htmlFor="email">Email</Label>
-                    <Input id="email" type="email" placeholder="user@example.com" {...field} disabled={loading} />
-                    <FormMessage>{form.formState.errors.email?.message}</FormMessage>
+                    <FormLabel>Email</FormLabel>
+                    <FormControl><Input type="email" placeholder="user@example.com" {...field} disabled={loading} /></FormControl>
+                    <FormMessage />
                   </FormItem>
                 )} />
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                   <FormField control={form.control} name="password" render={({ field }) => (
                     <FormItem>
-                      <Label htmlFor="password">Password</Label>
-                      <Input id="password" type="password" placeholder="••••••••" {...field} disabled={loading} />
-                      <FormMessage>{form.formState.errors.password?.message}</FormMessage>
+                      <FormLabel>Password</FormLabel>
+                      <FormControl><Input type="password" placeholder="••••••••" {...field} disabled={loading} /></FormControl>
+                      <FormMessage />
                     </FormItem>
                   )} />
                   <FormField control={form.control} name="confirmPassword" render={({ field }) => (
                     <FormItem>
-                      <Label htmlFor="confirmPassword">Confirm Password</Label>
-                      <Input id="confirmPassword" type="password" placeholder="••••••••" {...field} disabled={loading} />
-                      <FormMessage>{form.formState.errors.confirmPassword?.message}</FormMessage>
+                      <FormLabel>Confirm Password</FormLabel>
+                      <FormControl><Input type="password" placeholder="••••••••" {...field} disabled={loading} /></FormControl>
+                      <FormMessage />
                     </FormItem>
                   )} />
                 </div>
@@ -275,9 +284,9 @@ export function RegisterForm() {
                     <h3 className="text-sm font-medium text-primary border-b pb-1 mb-3">Personal Information</h3>
                     <FormField control={form.control} name="aboutMe" render={({ field }) => (
                       <FormItem>
-                        <Label htmlFor="aboutMe">About Me</Label>
-                        <Textarea id="aboutMe" placeholder="Tell us a little about yourself..." {...field} disabled={loading} rows={3}/>
-                        <FormMessage>{form.formState.errors.aboutMe?.message}</FormMessage>
+                        <FormLabel>About Me</FormLabel>
+                        <FormControl><Textarea placeholder="Tell us a little about yourself..." {...field} disabled={loading} rows={3}/></FormControl>
+                        <FormMessage />
                       </FormItem>
                     )} />
                     <FormField
@@ -285,7 +294,7 @@ export function RegisterForm() {
                         name="dateOfBirth"
                         render={({ field }) => (
                             <FormItem className="flex flex-col">
-                                <Label>Date of Birth</Label>
+                                <FormLabel>Date of Birth</FormLabel>
                                 <Popover>
                                     <PopoverTrigger asChild>
                                       <FormControl>
@@ -306,7 +315,7 @@ export function RegisterForm() {
                                         <Calendar
                                             mode="single"
                                             selected={field.value}
-                                            onSelect={(date) => field.onChange(date)}
+                                            onSelect={(date) => { field.onChange(date); const popoverTrigger = document.getElementById(field.name + '-trigger'); if(popoverTrigger) popoverTrigger.focus(); }}
                                             disabled={(date) => date > new Date() || date < new Date("1900-01-01") || loading }
                                             initialFocus
                                             fromYear={new Date().getFullYear() - 100}
@@ -314,45 +323,45 @@ export function RegisterForm() {
                                         />
                                     </PopoverContent>
                                 </Popover>
-                                <FormMessage>{form.formState.errors.dateOfBirth?.message}</FormMessage>
+                                <FormMessage />
                             </FormItem>
                         )}
                     />
                     <FormField control={form.control} name="contactNumber" render={({ field }) => (
                       <FormItem>
-                        <Label htmlFor="contactNumber">Contact Number</Label>
-                        <Input id="contactNumber" type="tel" placeholder="e.g., +1 555 123 4567" {...field} disabled={loading} />
-                        <FormMessage>{form.formState.errors.contactNumber?.message}</FormMessage>
+                        <FormLabel>Contact Number</FormLabel>
+                        <FormControl><Input type="tel" placeholder="e.g., +1 555 123 4567" {...field} disabled={loading} /></FormControl>
+                        <FormMessage />
                       </FormItem>
                     )} />
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                       <FormField control={form.control} name="state" render={({ field }) => (
                         <FormItem>
-                          <Label htmlFor="state">State / Province</Label>
-                          <Input id="state" placeholder="e.g., California" {...field} disabled={loading} />
-                          <FormMessage>{form.formState.errors.state?.message}</FormMessage>
+                          <FormLabel>State / Province</FormLabel>
+                          <FormControl><Input placeholder="e.g., California" {...field} disabled={loading} /></FormControl>
+                          <FormMessage />
                         </FormItem>
                       )} />
                       <FormField control={form.control} name="country" render={({ field }) => (
                         <FormItem>
-                          <Label htmlFor="country">Country</Label>
-                          <Input id="country" placeholder="e.g., USA" {...field} disabled={loading} />
-                          <FormMessage>{form.formState.errors.country?.message}</FormMessage>
+                          <FormLabel>Country</FormLabel>
+                          <FormControl><Input placeholder="e.g., USA" {...field} disabled={loading} /></FormControl>
+                          <FormMessage />
                         </FormItem>
                       )} />
                     </div>
                     <FormField control={form.control} name="linkedinProfile" render={({ field }) => (
                       <FormItem>
-                        <Label htmlFor="linkedinProfile">LinkedIn Profile URL (Optional)</Label>
-                        <Input id="linkedinProfile" type="url" placeholder="https://linkedin.com/in/yourprofile" {...field} disabled={loading} />
-                        <FormMessage>{form.formState.errors.linkedinProfile?.message}</FormMessage>
+                        <FormLabel>LinkedIn Profile URL (Optional)</FormLabel>
+                        <FormControl><Input type="url" placeholder="https://linkedin.com/in/yourprofile" {...field} disabled={loading} /></FormControl>
+                        <FormMessage />
                       </FormItem>
                     )} />
                     <FormField control={form.control} name="hobbies" render={({ field }) => (
                       <FormItem>
-                        <Label htmlFor="hobbies">Hobbies (comma-separated, optional)</Label>
-                        <Textarea id="hobbies" placeholder="e.g., Reading, Coding, Hiking" {...field} disabled={loading} rows={2}/>
-                        <FormMessage>{form.formState.errors.hobbies?.message}</FormMessage>
+                        <FormLabel>Hobbies (comma-separated, optional)</FormLabel>
+                        <FormControl><Textarea placeholder="e.g., Reading, Coding, Hiking" {...field} disabled={loading} rows={2}/></FormControl>
+                        <FormMessage />
                       </FormItem>
                     )} />
                   </section>
@@ -368,24 +377,24 @@ export function RegisterForm() {
                       </div>
                       {academicFields.map((field, index) => (
                         <Card key={field.id} className="p-3 mb-3 space-y-2 border-dashed">
-                          <FormField control={form.control} name={`academicRecords.${index}.instituteName`} render={({ field: itemField }) => (
+                           <FormField control={form.control} name={`academicRecords.${index}.instituteName`} render={({ field: itemField }) => (
                             <FormItem>
-                              <Label htmlFor={`academicRecords.${index}.instituteName`}>Institute Name</Label>
-                              <Input {...itemField} placeholder="e.g., Stanford University" disabled={loading} />
-                              <FormMessage>{form.formState.errors.academicRecords?.[index]?.instituteName?.message}</FormMessage>
+                              <FormLabel>Institute Name</FormLabel>
+                              <FormControl><Input placeholder="e.g., Stanford University" {...itemField} disabled={loading} /></FormControl>
+                              <FormMessage />
                             </FormItem>
                           )} />
                           <FormField control={form.control} name={`academicRecords.${index}.major`} render={({ field: itemField }) => (
                             <FormItem>
-                              <Label htmlFor={`academicRecords.${index}.major`}>Major / Degree</Label>
-                              <Input {...itemField} placeholder="e.g., B.S. Computer Science" disabled={loading} />
-                              <FormMessage>{form.formState.errors.academicRecords?.[index]?.major?.message}</FormMessage>
+                              <FormLabel>Major / Degree</FormLabel>
+                              <FormControl><Input placeholder="e.g., B.S. Computer Science" {...itemField} disabled={loading} /></FormControl>
+                              <FormMessage />
                             </FormItem>
                           )} />
                           <div className="grid grid-cols-2 gap-3">
                             <FormField control={form.control} name={`academicRecords.${index}.startDate`} render={({ field: itemField }) => (
                                <FormItem className="flex flex-col">
-                                <Label>Start Date</Label>
+                                <FormLabel>Start Date</FormLabel>
                                 <Popover>
                                     <PopoverTrigger asChild>
                                      <FormControl>
@@ -393,17 +402,18 @@ export function RegisterForm() {
                                             variant={"outline"}
                                             className={cn("w-full justify-start text-left font-normal", !itemField.value && "text-muted-foreground")}
                                             disabled={loading}
+                                            id={`${itemField.name}-trigger`}
                                         >
                                             <CalendarIcon className="mr-2 h-4 w-4" />
-                                            {itemField.value ? format(itemField.value, "PPP") : <span>Pick a date</span>}
+                                            {itemField.value ? format(new Date(itemField.value), "PPP") : <span>Pick a date</span>}
                                         </Button>
                                      </FormControl>
                                     </PopoverTrigger>
                                     <PopoverContent className="w-auto p-0">
                                         <Calendar
                                             mode="single"
-                                            selected={itemField.value}
-                                            onSelect={(date) => itemField.onChange(date)}
+                                            selected={itemField.value ? new Date(itemField.value) : undefined}
+                                            onSelect={(date) => {itemField.onChange(date); const popoverTrigger = document.getElementById(`${itemField.name}-trigger`); if(popoverTrigger) popoverTrigger.focus();}}
                                             disabled={(date) => date < new Date("1950-01-01") || date > addYears(new Date(), 10) || loading}
                                             initialFocus
                                             fromYear={new Date().getFullYear() - 70}
@@ -411,12 +421,12 @@ export function RegisterForm() {
                                         />
                                     </PopoverContent>
                                 </Popover>
-                                <FormMessage>{form.formState.errors.academicRecords?.[index]?.startDate?.message}</FormMessage>
+                                <FormMessage />
                               </FormItem>
                             )} />
                             <FormField control={form.control} name={`academicRecords.${index}.endDate`} render={({ field: itemField }) => (
                                <FormItem className="flex flex-col">
-                                <Label>End Date (or Expected)</Label>
+                                <FormLabel>End Date (or Expected)</FormLabel>
                                  <Popover>
                                     <PopoverTrigger asChild>
                                       <FormControl>
@@ -424,17 +434,18 @@ export function RegisterForm() {
                                             variant={"outline"}
                                             className={cn("w-full justify-start text-left font-normal", !itemField.value && "text-muted-foreground")}
                                             disabled={loading}
+                                            id={`${itemField.name}-trigger`}
                                         >
                                             <CalendarIcon className="mr-2 h-4 w-4" />
-                                            {itemField.value ? format(itemField.value, "PPP") : <span>Pick a date</span>}
+                                            {itemField.value ? format(new Date(itemField.value), "PPP") : <span>Pick a date</span>}
                                         </Button>
                                       </FormControl>
                                     </PopoverTrigger>
                                     <PopoverContent className="w-auto p-0">
                                         <Calendar
                                             mode="single"
-                                            selected={itemField.value}
-                                            onSelect={(date) => itemField.onChange(date)}
+                                            selected={itemField.value ? new Date(itemField.value) : undefined}
+                                            onSelect={(date) => {itemField.onChange(date); const popoverTrigger = document.getElementById(`${itemField.name}-trigger`); if(popoverTrigger) popoverTrigger.focus();}}
                                             disabled={(date) => date < new Date("1950-01-01") || date > addYears(new Date(), 15) || loading}
                                             initialFocus
                                             fromYear={new Date().getFullYear() - 70}
@@ -442,7 +453,7 @@ export function RegisterForm() {
                                         />
                                     </PopoverContent>
                                 </Popover>
-                                <FormMessage>{form.formState.errors.academicRecords?.[index]?.endDate?.message}</FormMessage>
+                                <FormMessage />
                               </FormItem>
                             )} />
                           </div>
@@ -464,16 +475,16 @@ export function RegisterForm() {
                         <Card key={field.id} className="p-3 mb-3 space-y-2 border-dashed">
                           <FormField control={form.control} name={`extracurricularActivities.${index}.title`} render={({ field: itemField }) => (
                             <FormItem>
-                              <Label htmlFor={`extracurricularActivities.${index}.title`}>Activity Title</Label>
-                              <Input {...itemField} placeholder="e.g., President of Coding Club" disabled={loading}/>
-                              <FormMessage>{form.formState.errors.extracurricularActivities?.[index]?.title?.message}</FormMessage>
+                              <FormLabel>Activity Title</FormLabel>
+                              <FormControl><Input placeholder="e.g., President of Coding Club" {...itemField} disabled={loading}/></FormControl>
+                              <FormMessage />
                             </FormItem>
                           )} />
                           <FormField control={form.control} name={`extracurricularActivities.${index}.description`} render={({ field: itemField }) => (
                             <FormItem>
-                              <Label htmlFor={`extracurricularActivities.${index}.description`}>Description</Label>
-                              <Textarea {...itemField} placeholder="Describe your role and achievements" rows={2} disabled={loading}/>
-                              <FormMessage>{form.formState.errors.extracurricularActivities?.[index]?.description?.message}</FormMessage>
+                              <FormLabel>Description</FormLabel>
+                              <FormControl><Textarea placeholder="Describe your role and achievements" rows={2} {...itemField} disabled={loading}/></FormControl>
+                              <FormMessage />
                             </FormItem>
                           )} />
                           <Button type="button" variant="destructive" size="sm" onClick={() => removeExtracurricular(index)} disabled={loading || extracurricularFields.length <= 1} className="mt-1">
@@ -489,10 +500,10 @@ export function RegisterForm() {
                     <h3 className="text-sm font-medium text-primary border-b pb-1 mb-3">What are you looking for?</h3>
                     <FormField control={form.control} name="lookingForKeywords" render={({ field }) => (
                       <FormItem>
-                        <Label htmlFor="lookingForKeywords">Keywords (comma-separated)</Label>
-                        <Textarea id="lookingForKeywords" placeholder="e.g., Career Guidance, College Information, AI/ML, Startup Advice" {...field} disabled={loading} rows={3}/>
+                        <FormLabel>Keywords (comma-separated)</FormLabel>
+                        <FormControl><Textarea placeholder="e.g., Career Guidance, College Information, AI/ML, Startup Advice" {...field} disabled={loading} rows={3}/></FormControl>
                         <FormDescription>Help mentors understand what kind of guidance you need.</FormDescription>
-                        <FormMessage>{form.formState.errors.lookingForKeywords?.message}</FormMessage>
+                        <FormMessage />
                       </FormItem>
                     )} />
                   </section>
@@ -517,14 +528,14 @@ export function RegisterForm() {
                   <Button type="button" variant="outline" onClick={processWizardPrevStep} disabled={loading}>
                     <ArrowLeft className="mr-2 h-4 w-4" /> Previous
                   </Button>
-                ) : <div></div>} 
+                ) : <div></div>} {/* Placeholder to maintain space if no "Previous" button */}
                 
                 {currentWizardStep < TOTAL_WIZARD_STEPS ? (
                   <Button type="button" onClick={processWizardNextStep} disabled={loading}>
                     Next <ArrowRight className="ml-2 h-4 w-4" />
                   </Button>
                 ) : (
-                  <Button type="submit" disabled={loading}> 
+                  <Button type="button" onClick={() => form.handleSubmit(onSubmit)()} disabled={loading}> 
                     {loading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <UserPlus className="mr-2 h-4 w-4" />}
                     Complete Registration
                   </Button>
@@ -564,8 +575,10 @@ const FormField = <
   render: ({ field }: { field: ReturnType<ReturnType<typeof useForm<z.infer<TFieldValues>>>['control']['register']> extends (name: TName) => any ? ReturnType<ReturnType<typeof useForm<z.infer<TFieldValues>>>['control']['register']> : any }) => React.ReactElement;
 }) => {
   const id = React.useId();
+  const contextValue = React.useMemo(() => ({ id, name: name as string }), [id, name]);
   return (
-    <FormItemContext.Provider value={{ id }}>
+    // @ts-ignore
+    <FormItemContext.Provider value={contextValue}>
       <Controller
         control={control}
         name={name as any}
@@ -580,6 +593,7 @@ const FormItem = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDivEl
     const id = React.useId();
     const contextValue = React.useMemo(() => ({ id }), [id]); 
     return (
+      // @ts-ignore
       <FormItemContext.Provider value={contextValue}>
         <div ref={ref} className={cn("space-y-1.5", className)} {...props} />
       </FormItemContext.Provider>
@@ -588,32 +602,55 @@ const FormItem = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDivEl
 FormItem.displayName = "FormItem";
 
 
+const FormLabel = React.forwardRef<
+  React.ElementRef<typeof LabelPrimitive.Root>,
+  React.ComponentPropsWithoutRef<typeof LabelPrimitive.Root>
+>(({ className, ...props }, ref) => {
+  const itemContext = React.useContext(FormItemContext);
+  const { getFieldState, formState } = useFormContext();
+  // @ts-ignore
+  const fieldName = itemContext?.name || '';
+  let error;
+  if (fieldName) {
+      try {
+          const fieldState = getFieldState(fieldName, formState);
+          error = fieldState.error;
+      } catch (e) { /* ignore */ }
+  }
+  return (
+    <Label
+      ref={ref}
+      // @ts-ignore
+      htmlFor={itemContext?.id}
+      className={cn(error && "text-destructive", className)}
+      {...props}
+    />
+  );
+});
+FormLabel.displayName = "FormLabel";
+
+
 const FormControl = React.forwardRef<React.ElementRef<typeof Slot>, React.ComponentPropsWithoutRef<typeof Slot>>(({ ...props }, ref) => {
     const itemContext = React.useContext(FormItemContext);
     const { getFieldState, formState } = useFormContext();
-
-    if (!itemContext) {
-        return <Slot ref={ref} {...props} />;
-    }
-    
-    const { id } = itemContext;
-    
+    // @ts-ignore
+    const fieldName = itemContext?.name || '';
     let error;
-    const fieldName = (props as any)['data-name'] || id; 
-    try {
-        if (typeof fieldName === 'string') {
+     if (fieldName) {
+        try {
             const fieldState = getFieldState(fieldName, formState);
             error = fieldState.error;
-        }
-    } catch (e) {
-        error = undefined; 
+        } catch (e) { /* ignore */ }
     }
 
-    const formItemId = itemContext.id; 
-    const formDescriptionId = `${itemContext.id}-description`;
-    const formMessageId = `${itemContext.id}-message`;
-
-    return <Slot ref={ref} id={formItemId} aria-describedby={!error ? formDescriptionId : `${formDescriptionId} ${formMessageId}`} aria-invalid={!!error} {...props} />;
+    return <Slot 
+      ref={ref} 
+      // @ts-ignore
+      id={itemContext?.id} 
+      // @ts-ignore
+      aria-describedby={!error ? `${itemContext?.id}-description` : `${itemContext?.id}-description ${itemContext?.id}-message`} 
+      aria-invalid={!!error} 
+      {...props} />;
 });
 FormControl.displayName = "FormControl";
 
@@ -621,11 +658,12 @@ FormControl.displayName = "FormControl";
 const FormMessage = React.forwardRef<HTMLParagraphElement, React.HTMLAttributes<HTMLParagraphElement>>(({ className, children, ...props }, ref) => {
     const itemContext = React.useContext(FormItemContext);
     const { getFieldState, formState } = useFormContext(); 
+    // @ts-ignore
+    const fieldName = itemContext?.name || '';
     let message = children;
 
-    if (!children && itemContext && (props as any)['data-name']) { 
+    if (!children && itemContext && fieldName) { 
         try {
-            const fieldName = (props as any)['data-name'];
             const fieldState = getFieldState(fieldName, formState);
             if (fieldState.error) {
                 message = fieldState.error.message;
@@ -633,12 +671,14 @@ const FormMessage = React.forwardRef<HTMLParagraphElement, React.HTMLAttributes<
         } catch (e) { /* ignore if field not found */ }
     }
 
-    return message ? <p ref={ref} id={itemContext ? `${itemContext.id}-message` : undefined} className={cn("text-xs font-medium text-destructive", className)} {...props}>{message}</p> : null;
+    // @ts-ignore
+    return message ? <p ref={ref} id={`${itemContext?.id}-message`} className={cn("text-xs font-medium text-destructive", className)} {...props}>{message}</p> : null;
 });
 FormMessage.displayName = "FormMessage";
 
 const FormDescription = React.forwardRef<HTMLParagraphElement, React.HTMLAttributes<HTMLParagraphElement>>(({ className, children, ...props }, ref) => {
   const itemContext = React.useContext(FormItemContext);
+  // @ts-ignore
   const id = itemContext ? `${itemContext.id}-description` : undefined;
   return children ? <p ref={ref} id={id} className={cn("text-xs text-muted-foreground", className)} {...props}>{children}</p> : null;
 });
