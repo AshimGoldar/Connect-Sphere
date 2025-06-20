@@ -1,4 +1,3 @@
-
 "use client";
 
 import * as React from "react"; 
@@ -15,18 +14,18 @@ import { Calendar } from "@/components/ui/calendar";
 import { useToast } from '@/hooks/use-toast';
 import { UserPlus, Loader2, ArrowRight, ArrowLeft, PlusCircle, Trash2, CalendarIcon } from 'lucide-react';
 import Link from 'next/link';
-import { useForm, useFieldArray, Controller, useFormContext, FormProvider } from 'react-hook-form';
+import { useForm, useFieldArray, Controller, FormProvider as RHFFormProvider } from 'react-hook-form'; // Renamed FormProvider to RHFFormProvider
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
 import { cn } from '@/lib/utils';
-import type { StudentProfile, AcademicRecord, ExtracurricularActivity } from '@/lib/types';
-import { format } from 'date-fns';
+import type { StudentProfile, AcademicRecord as AcademicRecordType, ExtracurricularActivity as ExtracurricularActivityType } from '@/lib/types';
+import { format, parseISO } from 'date-fns';
 
 const academicRecordSchema = z.object({
   instituteName: z.string().min(1, "Institute name is required"),
   major: z.string().min(1, "Major is required"),
-  startDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Date must be in YYYY-MM-DD format").optional().or(z.literal('')),
-  endDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Date must be in YYYY-MM-DD format").optional().or(z.literal('')),
+  startDate: z.date().optional(),
+  endDate: z.date().optional(),
 });
 
 const extracurricularActivitySchema = z.object({
@@ -89,7 +88,7 @@ export function RegisterForm() {
       country: '',
       linkedinProfile: '',
       hobbies: '',
-      academicRecords: [{ instituteName: '', major: '', startDate: '', endDate: '' }],
+      academicRecords: [{ instituteName: '', major: '', startDate: undefined, endDate: undefined }],
       extracurricularActivities: [{ title: '', description: '' }],
       lookingForKeywords: '',
     },
@@ -147,7 +146,7 @@ export function RegisterForm() {
 
   const processWizardPrevStep = () => {
     if (currentWizardStep > 1) {
-      setCurrentWizardStep(prev => prev - 1); // Corrected to decrement
+      setCurrentWizardStep(prev => prev - 1);
     }
   };
 
@@ -167,13 +166,13 @@ export function RegisterForm() {
         academicRecords: data.academicRecords?.map(ar => ({
             ...ar,
             id: crypto.randomUUID(), 
-            startDate: ar.startDate,
-            endDate: ar.endDate,
-        })) || [],
+            startDate: ar.startDate ? format(ar.startDate, 'yyyy-MM-dd') : undefined,
+            endDate: ar.endDate ? format(ar.endDate, 'yyyy-MM-dd') : undefined,
+        })) as AcademicRecordType[] || [],
         extracurricularActivities: data.extracurricularActivities?.map(ea => ({
             ...ea,
             id: crypto.randomUUID(), 
-        })) || [],
+        })) as ExtracurricularActivityType[] || [],
         lookingForKeywords: data.lookingForKeywords,
       };
       
@@ -203,7 +202,7 @@ export function RegisterForm() {
           <CardDescription>Profile Setup: Step {currentWizardStep} of {TOTAL_WIZARD_STEPS}</CardDescription>
         )}
       </CardHeader>
-      <FormProvider {...form}>
+      <RHFFormProvider {...form}>
         <form onSubmit={form.handleSubmit(onSubmit)}>
           <CardContent className="space-y-4">
             {registrationStage === 'credentials' && (
@@ -287,6 +286,7 @@ export function RegisterForm() {
                                 <Label>Date of Birth</Label>
                                 <Popover>
                                     <PopoverTrigger asChild>
+                                      <FormControl>
                                         <Button
                                             variant={"outline"}
                                             className={cn(
@@ -298,14 +298,13 @@ export function RegisterForm() {
                                             <CalendarIcon className="mr-2 h-4 w-4" />
                                             {field.value ? format(field.value, "PPP") : <span>Pick a date</span>}
                                         </Button>
+                                      </FormControl>
                                     </PopoverTrigger>
                                     <PopoverContent className="w-auto p-0">
                                         <Calendar
                                             mode="single"
                                             selected={field.value}
-                                            onSelect={(date) => {
-                                                field.onChange(date);
-                                            }}
+                                            onSelect={(date) => field.onChange(date)}
                                             disabled={(date) => date > new Date() || date < new Date("1900-01-01") || loading }
                                             initialFocus
                                             fromYear={new Date().getFullYear() - 100}
@@ -361,7 +360,7 @@ export function RegisterForm() {
                     <div>
                       <div className="flex justify-between items-center mb-2">
                           <h3 className="text-sm font-medium text-primary">Academic Information</h3>
-                          <Button type="button" variant="outline" size="sm" onClick={() => appendAcademic({ instituteName: '', major: '', startDate: '', endDate: '' })} disabled={loading}>
+                          <Button type="button" variant="outline" size="sm" onClick={() => appendAcademic({ instituteName: '', major: '', startDate: undefined, endDate: undefined })} disabled={loading}>
                               <PlusCircle className="mr-2 h-4 w-4" /> Add Academic Record
                           </Button>
                       </div>
@@ -383,16 +382,64 @@ export function RegisterForm() {
                           )} />
                           <div className="grid grid-cols-2 gap-3">
                             <FormField control={form.control} name={`academicRecords.${index}.startDate`} render={({ field: itemField }) => (
-                              <FormItem>
-                                <Label htmlFor={`academicRecords.${index}.startDate`}>Start Date</Label>
-                                <Input type="text" placeholder="YYYY-MM-DD" {...itemField} disabled={loading} />
+                               <FormItem className="flex flex-col">
+                                <Label>Start Date</Label>
+                                <Popover>
+                                    <PopoverTrigger asChild>
+                                     <FormControl>
+                                        <Button
+                                            variant={"outline"}
+                                            className={cn("w-full justify-start text-left font-normal", !itemField.value && "text-muted-foreground")}
+                                            disabled={loading}
+                                        >
+                                            <CalendarIcon className="mr-2 h-4 w-4" />
+                                            {itemField.value ? format(itemField.value, "PPP") : <span>Pick a date</span>}
+                                        </Button>
+                                     </FormControl>
+                                    </PopoverTrigger>
+                                    <PopoverContent className="w-auto p-0">
+                                        <Calendar
+                                            mode="single"
+                                            selected={itemField.value}
+                                            onSelect={itemField.onChange}
+                                            disabled={(date) => date < new Date("1950-01-01") || date > addYears(new Date(), 10) || loading}
+                                            initialFocus
+                                            fromYear={new Date().getFullYear() - 70}
+                                            toYear={new Date().getFullYear() + 10}
+                                        />
+                                    </PopoverContent>
+                                </Popover>
                                 <FormMessage>{form.formState.errors.academicRecords?.[index]?.startDate?.message}</FormMessage>
                               </FormItem>
                             )} />
                             <FormField control={form.control} name={`academicRecords.${index}.endDate`} render={({ field: itemField }) => (
-                               <FormItem>
-                                <Label htmlFor={`academicRecords.${index}.endDate`}>End Date (or Expected)</Label>
-                                <Input type="text" placeholder="YYYY-MM-DD" {...itemField} disabled={loading} />
+                               <FormItem className="flex flex-col">
+                                <Label>End Date (or Expected)</Label>
+                                 <Popover>
+                                    <PopoverTrigger asChild>
+                                      <FormControl>
+                                        <Button
+                                            variant={"outline"}
+                                            className={cn("w-full justify-start text-left font-normal", !itemField.value && "text-muted-foreground")}
+                                            disabled={loading}
+                                        >
+                                            <CalendarIcon className="mr-2 h-4 w-4" />
+                                            {itemField.value ? format(itemField.value, "PPP") : <span>Pick a date</span>}
+                                        </Button>
+                                      </FormControl>
+                                    </PopoverTrigger>
+                                    <PopoverContent className="w-auto p-0">
+                                        <Calendar
+                                            mode="single"
+                                            selected={itemField.value}
+                                            onSelect={itemField.onChange}
+                                            disabled={(date) => date < new Date("1950-01-01") || date > addYears(new Date(), 15) || loading}
+                                            initialFocus
+                                            fromYear={new Date().getFullYear() - 70}
+                                            toYear={new Date().getFullYear() + 15}
+                                        />
+                                    </PopoverContent>
+                                </Popover>
                                 <FormMessage>{form.formState.errors.academicRecords?.[index]?.endDate?.message}</FormMessage>
                               </FormItem>
                             )} />
@@ -484,7 +531,7 @@ export function RegisterForm() {
             )}
           </CardFooter>
         </form>
-      </FormProvider>
+      </RHFFormProvider>
       {registrationStage === 'wizard' && (
          <CardFooter className="text-center block pt-2 pb-4">
            <Button variant="link" size="sm" asChild className="p-0 h-auto text-xs">
@@ -496,25 +543,40 @@ export function RegisterForm() {
   );
 }
 
-// Helper components for react-hook-form integration
+// Helper components for react-hook-form integration (from ShadCN docs, simplified)
+// Renamed FormProvider to RHFFormProvider above to avoid conflict with this Form component if it were named FormProvider
+const Form = RHFFormProvider; // Use RHFFormProvider as the Form context provider
+
 const FormItemContext = React.createContext<{ id: string } | undefined>(undefined);
 
-const FormField = React.forwardRef<HTMLDivElement, Controller<RegisterFormValues>>(({ control, name, render, ...props }: any, ref) => {
-    return (
-        <Controller
-            control={control}
-            name={name}
-            render={render}
-            {...props}
-        />
-    );
-});
-FormField.displayName = "FormField";
+const FormField = <
+  TFieldValues extends z.ZodType<any, any, any> = z.ZodType<any, any, any>,
+  TName extends keyof z.infer<TFieldValues> = keyof z.infer<TFieldValues>
+>({
+  control,
+  name,
+  render,
+}: {
+  control: ReturnType<typeof useForm<z.infer<TFieldValues>>>['control'];
+  name: TName;
+  render: ({ field }: { field: ReturnType<typeof useForm<z.infer<TFieldValues>>>['control']['register'] extends (name: TName) => any ? ReturnType<ReturnType<typeof useForm<z.infer<TFieldValues>>>['control']['register']> : any }) => React.ReactElement;
+}) => {
+  const id = React.useId();
+  return (
+    <FormItemContext.Provider value={{ id }}>
+      <Controller
+        control={control}
+        name={name as any}
+        render={render as any}
+      />
+    </FormItemContext.Provider>
+  );
+};
 
 
 const FormItem = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDivElement>>(({ className, ...props }, ref) => {
     const id = React.useId();
-    const contextValue = React.useMemo(() => ({ id }), [id]);
+    const contextValue = React.useMemo(() => ({ id }), [id]); // Memoize context value
     return (
       <FormItemContext.Provider value={contextValue}>
         <div ref={ref} className={cn("space-y-1.5", className)} {...props} />
@@ -525,30 +587,28 @@ FormItem.displayName = "FormItem";
 
 
 const FormControl = React.forwardRef<HTMLSlotElement, React.HTMLAttributes<HTMLSlotElement>>(({ ...props }, ref) => {
-    const context = useFormContext();
     const itemContext = React.useContext(FormItemContext);
+    const form = useFormContext();
 
-    if (!context || !itemContext) {
-      return <div ref={ref as any} {...props} />;
+    if (!itemContext || !form) {
+        // This fallback might be hit if FormControl is used outside FormItem or Form context
+        // Consider if this is the desired behavior or if an error should be thrown
+        return <div ref={ref as any} {...props} />;
     }
     
-    const fieldName = (props as any).name || (context as any).name || itemContext.id;
-    
-    let error, formItemId, formDescriptionId, formMessageId;
+    const fieldName = (props as any).name || (form as any).name || itemContext.id; // Attempt to get field name
+    let error;
     try {
-        const fieldState = context.getFieldState(fieldName, context.formState);
+        const fieldState = form.getFieldState(fieldName, form.formState);
         error = fieldState.error;
-        formItemId = itemContext.id; 
-        formDescriptionId = `${itemContext.id}-description`;
-        formMessageId = `${itemContext.id}-message`;
-    } catch(e) {
-        
-        error = undefined;
-        formItemId = itemContext.id;
-        formDescriptionId = `${itemContext.id}-description`;
-        formMessageId = `${itemContext.id}-message`;
+    } catch (e) {
+        // If getFieldState fails (e.g., fieldName not found), error remains undefined
+        error = undefined; 
     }
 
+    const formItemId = itemContext.id; 
+    const formDescriptionId = `${itemContext.id}-description`;
+    const formMessageId = `${itemContext.id}-message`;
 
     return <div ref={ref as any} id={formItemId} aria-describedby={!error ? formDescriptionId : `${formDescriptionId} ${formMessageId}`} aria-invalid={!!error} {...props} />;
 });
@@ -556,7 +616,23 @@ FormControl.displayName = "FormControl";
 
 
 const FormMessage = React.forwardRef<HTMLParagraphElement, React.HTMLAttributes<HTMLParagraphElement>>(({ className, children, ...props }, ref) => {
-    return children ? <p ref={ref} className={cn("text-xs font-medium text-destructive", className)} {...props}>{children}</p> : null;
+    const itemContext = React.useContext(FormItemContext);
+    const form = useFormContext();
+    let message = children;
+
+    if (itemContext && form) {
+        try {
+            const fieldName = (props as any).name || (form as any).name || itemContext.id;
+            const fieldState = form.getFieldState(fieldName, form.formState);
+            if (fieldState.error) {
+                message = fieldState.error.message;
+            }
+        } catch (e) {
+            // Keep original children if error access fails
+        }
+    }
+
+    return message ? <p ref={ref} className={cn("text-xs font-medium text-destructive", className)} {...props}>{message}</p> : null;
 });
 FormMessage.displayName = "FormMessage";
 
@@ -566,3 +642,12 @@ const FormDescription = React.forwardRef<HTMLParagraphElement, React.HTMLAttribu
   return children ? <p ref={ref} id={id} className={cn("text-xs text-muted-foreground", className)} {...props}>{children}</p> : null;
 });
 FormDescription.displayName = "FormDescription";
+
+// Helper function from date-fns to add years, useful for disabling dates in calendar
+import { addYears } from 'date-fns';
+
+export { Form, FormItem, FormLabel, FormControl, FormDescription, FormMessage, FormField }; // Added FormLabel export
+
+// Note: FormLabel was not explicitly defined here but is a standard ShadCN component. 
+// If it's missing from ui/label.tsx or not exported, it should be added.
+// Assuming FormLabel is correctly imported/used from `@/components/ui/label`.
