@@ -1,6 +1,7 @@
 
 "use client";
 
+import * as React from "react"; // Added React import
 import { useState, type FormEvent } from 'react';
 import { useAuth } from '@/hooks/useAuth';
 import { Button } from '@/components/ui/button';
@@ -14,11 +15,11 @@ import { Calendar } from "@/components/ui/calendar";
 import { useToast } from '@/hooks/use-toast';
 import { UserPlus, Loader2, ArrowRight, ArrowLeft, PlusCircle, Trash2, CalendarIcon } from 'lucide-react';
 import Link from 'next/link';
-import { useForm, useFieldArray, Controller } from 'react-hook-form';
+import { useForm, useFieldArray, Controller, useFormContext } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
 import { cn } from '@/lib/utils';
-import { format, parseISO } from 'date-fns';
+import { format } from 'date-fns'; // Removed parseISO as it's not used here directly
 import type { StudentProfile, AcademicRecord, ExtracurricularActivity } from '@/lib/types';
 
 const academicRecordSchema = z.object({
@@ -445,16 +446,36 @@ export function RegisterForm() {
 }
 
 // Helper components for react-hook-form integration
+const FormField = React.forwardRef<HTMLDivElement, Controller<RegisterFormValues>>(({ control, name, render, ...props }: any, ref) => {
+    return (
+        <Controller
+            control={control}
+            name={name}
+            render={render}
+            {...props}
+        />
+    );
+});
+FormField.displayName = "FormField";
+
+
 const FormItem = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDivElement>>(({ className, ...props }, ref) => {
     return <div ref={ref} className={cn("space-y-1.5", className)} {...props} />;
 });
 FormItem.displayName = "FormItem";
 
 const FormControl = React.forwardRef<HTMLSlotElement, React.HTMLAttributes<HTMLSlotElement>>(({ ...props }, ref) => {
-    const { error, formItemId, formDescriptionId, formMessageId } = useFormContext()?.getFieldState(props.id || '', useFormContext()?.formState) || {} as any; // Basic mock, full useFormField context is better
+    const context = useFormContext();
+    if (!context) {
+      // Fallback or error if context is not available, though Controller should provide it
+      // For robustness, you might want to handle this more gracefully or ensure FormProvider is always used.
+      return <div ref={ref as any} {...props} />;
+    }
+    const { error, formItemId, formDescriptionId, formMessageId } = context.getFieldState(props.id || '', context.formState) as any; 
     return <div ref={ref as any} id={formItemId} aria-describedby={!error ? formDescriptionId : `${formDescriptionId} ${formMessageId}`} aria-invalid={!!error} {...props} />;
 });
 FormControl.displayName = "FormControl";
+
 
 const FormMessage = React.forwardRef<HTMLParagraphElement, React.HTMLAttributes<HTMLParagraphElement>>(({ className, children, ...props }, ref) => {
     return children ? <p ref={ref} className={cn("text-xs font-medium text-destructive", className)} {...props}>{children}</p> : null;
